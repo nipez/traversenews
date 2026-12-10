@@ -1,5 +1,6 @@
 import {
   detroitDayKey,
+  detroitWallToUtc,
   isDateOnlyStartsAt,
   parseEventStartsAt,
 } from "@/lib/dates";
@@ -7,7 +8,7 @@ import { shortHash } from "@/lib/events";
 import { getSiteId } from "@/lib/sites";
 import { ANN_ARBOR_SHOW_VENUES } from "@/lib/sites/ann-arbor/shows";
 import { isShowSourceLane } from "@/lib/source-lanes";
-import type { ShowListing, Source } from "@/lib/types";
+import type { EmailEventCard, ShowListing, Source } from "@/lib/types";
 
 /** Soft ceiling — grouped titles, not a 14-screen grid dump. */
 export const MAX_STORED_SHOWS = 160;
@@ -30,8 +31,25 @@ export const SHOW_SOURCE_IDS = new Set([
   "src_encore_shows",
 ]);
 
+/**
+ * Live performance venues for the morning letter “On stage” block.
+ * Cinema showtimes (AMC, Bay, State, Elk, Marquee) stay off the letter.
+ */
+export const LIVE_SHOW_SOURCE_IDS = new Set([
+  "src_oldtown",
+  "src_city_opera",
+  "src_alluvion",
+  "src_theark",
+  "src_ums_shows",
+  "src_encore_shows",
+]);
+
 export function isShowSource(sourceId: string): boolean {
   return isShowSourceLane(undefined, sourceId);
+}
+
+export function isLiveShowSource(sourceId: string): boolean {
+  return LIVE_SHOW_SOURCE_IDS.has(sourceId);
 }
 
 export type ShowVenueSlot = {
@@ -285,6 +303,89 @@ export function selectUpcomingShows(
       (a, b) =>
         new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
     );
+}
+
+/** Minutes from a printed clock, including “Fri 7:00 PM” labels. */
+function clockMinutesFromLabel(label: string): number | null {
+  const direct = printedClockMinutes(label.trim());
+  if (direct != null) return direct;
+  const m = label
+    .trim()
+    .match(/(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?\s*[Mm]\.?/);
+  if (!m) return null;
+  let hour = Number(m[1]) % 12;
+  const minute = m[2] ? Number(m[2]) : 0;
+  if (m[3].toLowerCase() === "p") hour += 12;
+  if (m[3].toLowerCase() === "a" && Number(m[1]) === 12) hour = 0;
+  return hour * 60 + minute;
+}
+
+/**
+ * Letter card for a live show. Applies a source-printed clock when present;
+ * never invents noon for date-only rows.
+ */
+export function showListingToLetterCard(show: ShowListing): EmailEventCard {
+  const day = detroitDayKey(show.starts_at);
+  const [year, month, dayNum] = day.split("-").map(Number);
+  let starts_at = show.starts_at;
+  let time_unknown = Boolean(show.time_unknown);
+
+  let clockMins: number | null = null;
+  for (const label of show.times ?? []) {
+    clockMins = clockMinutesFromLabel(label);
+    if (clockMins != null) break;
+  }
+  if (clockMins != null && year && month && dayNum) {
+    starts_at = detroitWallToUtc(
+      year,
+      month,
+      dayNum,
+      Math.floor(clockMins / 60),
+      clockMins % 60,
+    ).toISOString();
+    time_unknown = false;
+  }
+
+  const card: EmailEventCard = {
+    title: show.title,
+    starts_at,
+    place: show.venue.trim() || venueNameForSource(show.source_id),
+    url: show.url,
+  };
+  if (time_unknown) card.time_unknown = true;
+  return card;
+}
+
+/**
+ * Upcoming live performances for the morning letter (not cinema showtimes).
+ * Chronological, capped, max a few per venue — empty when nothing is on.
+ */
+export function selectOnStageShows(
+  listings: ShowListing[],
+  options: {
+    now?: Date;
+    limit?: number;
+    horizonDays?: number;
+    maxPerSource?: number;
+  } = {},
+): ShowListing[] {
+  const at = options.now ?? new Date();
+  const limit = options.limit ?? 4;
+  const horizonDays = options.horizonDays ?? 7;
+  const maxPerSource = options.maxPerSource ?? 2;
+  const upcoming = selectUpcomingShows(listings, at, horizonDays).filter((s) =>
+    isLiveShowSource(s.source_id),
+  );
+  const perSource = new Map<string, number>();
+  const out: ShowListing[] = [];
+  for (const show of upcoming) {
+    const count = perSource.get(show.source_id) ?? 0;
+    if (count >= maxPerSource) continue;
+    perSource.set(show.source_id, count + 1);
+    out.push(show);
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export type ShowImportRow = {

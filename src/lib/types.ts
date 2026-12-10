@@ -339,6 +339,12 @@ export type EmailEditionSnapshot = {
   /** Optional varsity slate for This week (2–4). */
   sports: EmailSportsCard[];
   /**
+   * Live performances from AppData.shows (Opera House, playhouse, Alluvion, …).
+   * Cinema showtimes stay out. Optional for older frozen letters — treat missing
+   * as []. Hide the “On stage” block when empty.
+   */
+  on_stage?: EmailEventCard[];
+  /**
    * Frozen weather one-liner at letter build/send time
    * (e.g. "72° / 55° · rain likely"). Archive must not change later.
    */
