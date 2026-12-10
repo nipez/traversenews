@@ -7,7 +7,11 @@
  * rebuild all snapshots, return (no N+1).
  */
 
-import { ALERTS_MAX_AGE_DAYS, selectAlerts } from "@/lib/alerts";
+import {
+  ALERTS_MAX_AGE_DAYS,
+  filterFreshAlertCards,
+  selectAlerts,
+} from "@/lib/alerts";
 import {
   selectNextWeekAthletics,
   selectThisWeekAthletics,
@@ -789,7 +793,18 @@ export async function readPublicSnapshot<T>(
 }
 
 export async function getHomeSnapshot(): Promise<PublicHomeSnapshot> {
-  return readPublicSnapshot(PUBLIC_KEYS.home, (a) => a.home);
+  const snap = await readPublicSnapshot(PUBLIC_KEYS.home, (a) => a.home);
+  const alerts = filterFreshAlertCards(snap.alerts, { limit: 3 });
+  if (alerts.length === snap.alerts.length) return snap;
+  // Heal warm KV so a code deploy alone drops stale strip rows (filter used
+  // to run only at snapshot write / pull-import rebuild).
+  const healed: PublicHomeSnapshot = { ...snap, alerts };
+  memSnapshots().set(PUBLIC_KEYS.home, healed);
+  const kv = await getTraverseDataKv();
+  if (kv) {
+    await kv.put(PUBLIC_KEYS.home, JSON.stringify(healed));
+  }
+  return healed;
 }
 
 export async function getSchoolsSnapshot(): Promise<PublicSchoolsSnapshot> {
@@ -830,7 +845,16 @@ export async function getEmailSnapshot(): Promise<PublicEmailSnapshot> {
 }
 
 export async function getAlertsSnapshot(): Promise<PublicAlertsSnapshot> {
-  return readPublicSnapshot(PUBLIC_KEYS.alerts, (a) => a.alerts);
+  const snap = await readPublicSnapshot(PUBLIC_KEYS.alerts, (a) => a.alerts);
+  const alerts = filterFreshAlertCards(snap.alerts, { limit: 20 });
+  if (alerts.length === snap.alerts.length) return snap;
+  const healed: PublicAlertsSnapshot = { ...snap, alerts };
+  memSnapshots().set(PUBLIC_KEYS.alerts, healed);
+  const kv = await getTraverseDataKv();
+  if (kv) {
+    await kv.put(PUBLIC_KEYS.alerts, JSON.stringify(healed));
+  }
+  return healed;
 }
 
 export async function getEditionsSnapshot(): Promise<PublicEditionsSnapshot> {
