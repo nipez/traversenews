@@ -213,7 +213,7 @@ Each successful `/api/pull` writes (or refreshes) today's edition snapshot in th
 - Date key: `YYYY-MM-DD` in **America/Detroit**
 - One edition per day; later pulls the same day overwrite that day's snapshot so the archive matches the last homepage readers saw — **unless** Desk locked today’s Around slate (`around_locked`), in which case pulls keep the Desk mix and still refresh lead/events/civic
 - Payload: lead (staff original only — empty if none), around-the-bay cards, tonight/community events, civic meetings (no third-party full bodies)
-- Auto Around mixer prefers hard news (same `preferHardNews` path as the morning letter): RE cap 2, Eyes Only family cap 2, drop yesterday’s heads / same-story rewrites
+- Auto Around mixer prefers hard news (same `preferHardNews` path as the morning letter): RE cap 2, Eyes Only family cap 2, drop past letter/homepage heads, same-story title rewrites (~21 days), and entity follow-ups from title+dek (~120 days; Desk shows a “possible follow-up of …” badge)
 - Desk: `/desk/editions` → pick/reorder/lock homepage Around (up to 18) via `POST /api/desk/editions/cards` (`around: [...]` lock, `around: null` reset to auto). Independent of the letter lock at `/api/desk/email/cards`
 - Public: `/editions`, `/editions/[date]` (linked from the footer)
 

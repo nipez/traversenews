@@ -4,12 +4,15 @@
  */
 import { EYES_ONLY_SOURCE_IDS, selectAroundTheBay } from "@/lib/around";
 import {
+  FOLLOWUP_LOOKBACK_DAYS,
   LETTER_AROUND_MAX,
+  addDetroitCalendarDays,
   letterCardIdentity,
   titlesLikelySameStory,
 } from "@/lib/email-editions";
 import { isRecordEagleCluster, isRecordEagleName } from "@/lib/paywall";
 import { clusterStories } from "@/lib/pull/cluster";
+import { textsLikelyFollowUp } from "@/lib/same-story";
 import type {
   AppData,
   ClusteredStory,
@@ -29,9 +32,10 @@ export type LetterCardPastRun = {
    * How the candidate matched the prior card.
    * - exact: same URL or normalized title
    * - same_story: rewrite / keyword similarity (second-outlet follow)
+   * - follow_up: entity overlap on title+dek (project / site / dollar cues)
    */
-  match: "exact" | "same_story";
-  /** Prior headline when match is same_story (for Desk “same story as X”). */
+  match: "exact" | "same_story" | "follow_up";
+  /** Prior headline when match is same_story or follow_up. */
   matched_title?: string;
 };
 
@@ -96,22 +100,29 @@ function looksLikeSameToddlerIncident(a: string, b: string): boolean {
   return false;
 }
 
-/** Same-story match: URL identity, exact letter identity, or title rewrite. */
+/** Same-story match: URL identity, exact letter identity, title rewrite, or entity follow-up. */
 export function cardMatchesPrior(
-  item: { title: string; url?: string | null },
-  prior: { title: string; url?: string | null },
+  item: { title: string; url?: string | null; dek?: string | null },
+  prior: { title: string; url?: string | null; dek?: string | null },
 ): boolean {
   return cardMatchKind(item, prior) !== null;
 }
 
+const MATCH_RANK: Record<LetterCardPastRun["match"], number> = {
+  exact: 3,
+  same_story: 2,
+  follow_up: 1,
+};
+
 /**
  * Classify how a candidate matches a prior card, or null when unrelated.
- * Exact URL / normalized-title wins over same-story rewrite.
+ * Exact URL / normalized-title wins over same-story rewrite, which wins over
+ * entity follow-up.
  */
 export function cardMatchKind(
-  item: { title: string; url?: string | null },
-  prior: { title: string; url?: string | null },
-): "exact" | "same_story" | null {
+  item: { title: string; url?: string | null; dek?: string | null },
+  prior: { title: string; url?: string | null; dek?: string | null },
+): LetterCardPastRun["match"] | null {
   if (item.url && prior.url) {
     const a = letterCardIdentity({ title: item.title || "x", url: item.url });
     const b = letterCardIdentity({ title: prior.title || "x", url: prior.url });
@@ -135,46 +146,67 @@ export function cardMatchKind(
     if (looksLikeSameToddlerIncident(item.title, prior.title)) {
       return "same_story";
     }
+    if (
+      textsLikelyFollowUp(
+        { title: item.title, dek: item.dek },
+        { title: prior.title, dek: prior.dek },
+      )
+    ) {
+      return "follow_up";
+    }
   }
   return null;
 }
 
 /**
- * Dates where this story (URL / title / same-story rewrite) already ran on a
- * morning letter or homepage edition bay. Prefer the strongest match per day
- * (exact over same_story) so Desk can show why a candidate was excluded.
+ * Dates where this story (URL / title / same-story rewrite / entity follow-up)
+ * already ran on a morning letter or homepage edition bay. Prefer the
+ * strongest match per day (exact > same_story > follow_up) so Desk can show
+ * why a candidate was excluded. Entity follow-ups only flag priors inside
+ * FOLLOWUP_LOOKBACK_DAYS.
  */
 export function findPastEditionAppearances(
-  item: { title: string; url?: string | null },
+  item: { title: string; url?: string | null; dek?: string | null },
   options: {
     email_editions?: EmailEditionSnapshot[] | null;
     editions?: EditionSnapshot[] | null;
     /** Exclude today’s Detroit date from flags. */
     today?: string;
+    /** Override follow-up lookback (Detroit calendar days). */
+    followUpLookbackDays?: number;
   },
 ): LetterCardPastRun[] {
   const today = options.today ?? "";
+  const followUpOldest = today
+    ? addDetroitCalendarDays(
+        today,
+        -(options.followUpLookbackDays ?? FOLLOWUP_LOOKBACK_DAYS),
+      )
+    : "";
   const byKey = new Map<string, LetterCardPastRun>();
 
   const consider = (
     date: string,
     kind: LetterCardPastRun["kind"],
-    prior: { title: string; url?: string | null },
+    prior: { title: string; url?: string | null; dek?: string | null },
   ) => {
     if (!date || date === today) return;
     const match = cardMatchKind(item, prior);
     if (!match) return;
+    if (match === "follow_up" && followUpOldest && date < followUpOldest) {
+      return;
+    }
     const key = `${kind}:${date}`;
     const existing = byKey.get(key);
-    // Exact beats same_story for the same day/kind.
-    if (existing?.match === "exact") return;
-    if (existing && match === "same_story") return;
+    if (existing && MATCH_RANK[existing.match] >= MATCH_RANK[match]) return;
     byKey.set(key, {
       date,
       kind,
       match,
       matched_title:
-        match === "same_story" ? prior.title : existing?.matched_title,
+        match === "same_story" || match === "follow_up"
+          ? prior.title
+          : existing?.matched_title,
     });
   };
 
@@ -195,7 +227,7 @@ export function findPastEditionAppearances(
   return [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Short Desk label: "ran Sep 3 letter" / "same story as X (Aug 31 homepage)". */
+/** Short Desk label: "ran Sep 3 letter" / "possible follow-up of Dec 3 …". */
 export function formatPastRunFlag(run: LetterCardPastRun): string {
   const [y, m, d] = run.date.split("-").map(Number);
   const label =
@@ -207,6 +239,13 @@ export function formatPastRunFlag(run: LetterCardPastRun): string {
         }).format(new Date(Date.UTC(y, m - 1, d, 17, 0, 0)))
       : run.date;
   const surface = run.kind === "letter" ? "letter" : "homepage";
+  if (run.match === "follow_up" && run.matched_title?.trim()) {
+    const short =
+      run.matched_title.length > 48
+        ? `${run.matched_title.slice(0, 45).trim()}…`
+        : run.matched_title;
+    return `possible follow-up of ${label} “${short}”`;
+  }
   if (run.match === "same_story" && run.matched_title?.trim()) {
     const short =
       run.matched_title.length > 48

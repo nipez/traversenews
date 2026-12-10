@@ -16,6 +16,11 @@ import {
 import { isRecordEagleCluster } from "@/lib/paywall";
 import { clusterStories } from "@/lib/pull/cluster";
 import {
+  FOLLOWUP_LOOKBACK_DAYS,
+  textsLikelyFollowUp,
+  type StoryText,
+} from "@/lib/same-story";
+import {
   selectOnStageShows,
   showListingToLetterCard,
 } from "@/lib/shows";
@@ -31,6 +36,8 @@ import type {
   EmailStoryCard,
   EventItem,
 } from "@/lib/types";
+
+export { FOLLOWUP_LOOKBACK_DAYS } from "@/lib/same-story";
 
 const DETROIT = "America/Detroit";
 
@@ -60,8 +67,8 @@ export const BAY_CANDIDATE_POOL = 48;
 
 /** Lead + around shape shared by letter and homepage edition snapshots. */
 export type PriorBayCards = {
-  lead?: { title: string; url?: string | null } | null;
-  around?: Array<{ title: string; url?: string | null }>;
+  lead?: { title: string; url?: string | null; dek?: string | null } | null;
+  around?: Array<{ title: string; url?: string | null; dek?: string | null }>;
 } | null | undefined;
 
 /** Calendar date YYYY-MM-DD in America/Detroit. */
@@ -266,15 +273,29 @@ export function titlesLikelySameStory(a: string, b: string): boolean {
 
 function clusterMembers(
   cluster: ClusteredStory,
-): Array<{ title: string; url: string }> {
-  if (cluster.members?.length) return cluster.members;
-  return [{ title: cluster.title, url: cluster.url }];
+): Array<{ title: string; url: string; dek?: string | null }> {
+  if (cluster.members?.length) {
+    return cluster.members.map((m) => ({
+      title: m.title,
+      url: m.url,
+      dek: cluster.dek,
+    }));
+  }
+  return [{ title: cluster.title, url: cluster.url, dek: cluster.dek }];
+}
+
+function toStoryText(item: {
+  title: string;
+  dek?: string | null;
+}): StoryText {
+  return { title: item.title, dek: item.dek ?? null };
 }
 
 function clusterHitsExcluded(
   cluster: ClusteredStory,
   excluded: Set<string>,
   priorTitles: string[],
+  priorFollowUps: StoryText[] = [],
 ): boolean {
   const members = clusterMembers(cluster);
   for (const member of members) {
@@ -282,23 +303,32 @@ function clusterHitsExcluded(
     for (const priorTitle of priorTitles) {
       if (titlesLikelySameStory(priorTitle, member.title)) return true;
     }
+    const memberText = toStoryText(member);
+    for (const prior of priorFollowUps) {
+      if (textsLikelyFollowUp(memberText, prior)) return true;
+    }
   }
   if (wasInPriorLetter(cluster, excluded)) return true;
   for (const priorTitle of priorTitles) {
     if (titlesLikelySameStory(priorTitle, cluster.title)) return true;
+  }
+  const clusterText = toStoryText(cluster);
+  for (const prior of priorFollowUps) {
+    if (textsLikelyFollowUp(clusterText, prior)) return true;
   }
   return false;
 }
 
 /**
  * When a prior-letter / prior-edition (or stale) identity hits a cluster by
- * URL / title / rewrite-similarity, exclude every member URL + title so a
- * second desk cannot follow the next day.
+ * URL / title / rewrite-similarity / entity follow-up, exclude every member
+ * URL + title so a second desk cannot follow the next day.
  */
 export function expandExcludedWithClusterMembers(
   excluded: Set<string>,
   clusters: ClusteredStory[],
   priorCards?: PriorBayCards,
+  priorFollowUps: StoryText[] = [],
 ): Set<string> {
   const next = new Set(excluded);
   const priorTitles: string[] = [];
@@ -311,7 +341,9 @@ export function expandExcludedWithClusterMembers(
   while (grew) {
     grew = false;
     for (const cluster of clusters) {
-      if (!clusterHitsExcluded(cluster, next, priorTitles)) continue;
+      if (!clusterHitsExcluded(cluster, next, priorTitles, priorFollowUps)) {
+        continue;
+      }
       for (const member of clusterMembers(cluster)) {
         const before = next.size;
         addIdentity(next, member);
@@ -364,6 +396,8 @@ export type PastBayCard = {
   kind: "letter" | "homepage";
   title: string;
   url?: string | null;
+  /** Dek / blurb when the archive stored one — used for follow-up entity match. */
+  dek?: string | null;
 };
 
 /**
@@ -375,8 +409,13 @@ export type PastBayCard = {
  */
 export type PastBayExclusion = {
   identities: Set<string>;
-  /** Cards inside SAME_STORY_LOOKBACK_DAYS for rewrite matching. */
+  /** Cards inside SAME_STORY_LOOKBACK_DAYS for title-rewrite matching. */
   recentCards: PastBayCard[];
+  /**
+   * Cards inside FOLLOWUP_LOOKBACK_DAYS (~120d) for entity follow-up matching
+   * (named projects / sites / dollars in title+dek).
+   */
+  followUpCards: PastBayCard[];
   /** All prior bay/lead cards (identity source of truth). */
   allCards: PastBayCard[];
 };
@@ -465,7 +504,7 @@ export function collectStaleEditionBayIdentities(
 function pushPastBayCard(
   cards: PastBayCard[],
   identities: Set<string>,
-  item: { title: string; url?: string | null },
+  item: { title: string; url?: string | null; dek?: string | null },
   date: string,
   kind: PastBayCard["kind"],
 ) {
@@ -476,24 +515,32 @@ function pushPastBayCard(
     kind,
     title: item.title,
     url: item.url ?? null,
+    dek: item.dek ?? null,
   });
 }
 
 /**
  * Build the auto-mix exclusion corpus from every stored morning letter and
  * homepage edition older than today. Exact URL / normalized-title identity is
- * permanent for the life of the archive; recentCards drives same-story
- * rewrite matching inside SAME_STORY_LOOKBACK_DAYS.
+ * permanent for the life of the archive; recentCards drives title-rewrite
+ * matching inside SAME_STORY_LOOKBACK_DAYS; followUpCards drives entity
+ * follow-up matching inside FOLLOWUP_LOOKBACK_DAYS.
  */
 export function collectPastBayExclusion(
   email_editions: EmailEditionSnapshot[] | null | undefined,
   editions: EditionSnapshot[] | null | undefined,
   at: Date,
-  options: { sameStoryLookbackDays?: number } = {},
+  options: {
+    sameStoryLookbackDays?: number;
+    followUpLookbackDays?: number;
+  } = {},
 ): PastBayExclusion {
   const today = emailDetroitDateKey(at);
   const lookbackDays = options.sameStoryLookbackDays ?? SAME_STORY_LOOKBACK_DAYS;
+  const followUpDays =
+    options.followUpLookbackDays ?? FOLLOWUP_LOOKBACK_DAYS;
   const sameStoryOldest = addDetroitCalendarDays(today, -lookbackDays);
+  const followUpOldest = addDetroitCalendarDays(today, -followUpDays);
   const identities = new Set<string>();
   const allCards: PastBayCard[] = [];
 
@@ -543,21 +590,27 @@ export function collectPastBayExclusion(
   }
 
   const recentCards = allCards.filter((c) => c.date >= sameStoryOldest);
-  return { identities, recentCards, allCards };
+  const followUpCards = allCards.filter((c) => c.date >= followUpOldest);
+  return { identities, recentCards, followUpCards, allCards };
 }
 
 /**
- * True when this card already ran (URL / normalized title) or is a same-story
- * rewrite of a prior bay/letter card inside the lookback window.
+ * True when this card already ran (URL / normalized title), is a same-story
+ * title rewrite inside SAME_STORY_LOOKBACK_DAYS, or is an entity follow-up of
+ * a prior bay/letter card inside FOLLOWUP_LOOKBACK_DAYS.
  */
 export function wasExcludedByPastBay(
-  item: { title: string; url?: string | null },
+  item: { title: string; url?: string | null; dek?: string | null },
   corpus: PastBayExclusion,
 ): boolean {
   if (wasInPriorLetter(item, corpus.identities)) return true;
   if (!item.title?.trim()) return false;
   for (const prior of corpus.recentCards) {
     if (titlesLikelySameStory(item.title, prior.title)) return true;
+  }
+  const itemText = toStoryText(item);
+  for (const prior of corpus.followUpCards) {
+    if (textsLikelyFollowUp(itemText, toStoryText(prior))) return true;
   }
   return false;
 }
@@ -593,14 +646,16 @@ function toLeadCard(cluster: ClusteredStory): EmailStoryCard {
 /**
  * Auto “The one to read”: newest published original that has not already run
  * in any past letter or homepage edition (URL / title / same-story within
- * SAME_STORY_LOOKBACK_DAYS). If none qualify, the best unused hard-news wire
- * card — never pad with an already-run original.
+ * SAME_STORY_LOOKBACK_DAYS / entity follow-up within FOLLOWUP_LOOKBACK_DAYS).
+ * If none qualify, the best unused hard-news wire card — never pad with an
+ * already-run original.
  */
 export function pickFreshLeadForLetter(
   clusters: ClusteredStory[],
   excluded: Set<string>,
   priorTitles: string[],
   at: Date = new Date(),
+  priorFollowUps: StoryText[] = [],
 ): EmailStoryCard | null {
   const originals = clusters
     .filter((c) => c.is_original)
@@ -609,7 +664,9 @@ export function pickFreshLeadForLetter(
         new Date(b.published_at).getTime() - new Date(a.published_at).getTime(),
     );
   for (const original of originals) {
-    if (clusterHitsExcluded(original, excluded, priorTitles)) continue;
+    if (clusterHitsExcluded(original, excluded, priorTitles, priorFollowUps)) {
+      continue;
+    }
     return toLeadCard(original);
   }
 
@@ -617,7 +674,7 @@ export function pickFreshLeadForLetter(
     (c) =>
       !c.is_original &&
       looksLikeHardNews(c) &&
-      !clusterHitsExcluded(c, excluded, priorTitles),
+      !clusterHitsExcluded(c, excluded, priorTitles, priorFollowUps),
   );
   const ranked = selectAroundTheBay(unusedHard, {
     limit: 1,
@@ -648,15 +705,16 @@ function toEventCard(e: EventItem): EmailEventCard {
  * Prefer a full slate; if fewer than the soft minimum are new, return the
  * short fresh list — never pad with already-run heads. Collapse same-story
  * second-desk rewrites (and Boardman sewage pairs) within the slate and
- * against priorTitles (recent archive rewrites).
+ * against priorTitles (recent archive rewrites) plus entity follow-ups.
  */
 export function pickFreshAroundForLetter<
-  T extends { title: string; url: string },
+  T extends { title: string; url: string; dek?: string | null },
 >(
   candidates: T[],
   prior: Set<string>,
   max = LETTER_AROUND_MAX,
   priorTitles: string[] = [],
+  priorFollowUps: StoryText[] = [],
 ): T[] {
   const out: T[] = [];
   for (const candidate of candidates) {
@@ -664,7 +722,18 @@ export function pickFreshAroundForLetter<
     if (priorTitles.some((t) => titlesLikelySameStory(t, candidate.title))) {
       continue;
     }
+    const candidateText = toStoryText(candidate);
+    if (priorFollowUps.some((p) => textsLikelyFollowUp(candidateText, p))) {
+      continue;
+    }
     if (out.some((picked) => titlesLikelySameStory(picked.title, candidate.title))) {
+      continue;
+    }
+    if (
+      out.some((picked) =>
+        textsLikelyFollowUp(candidateText, toStoryText(picked)),
+      )
+    ) {
       continue;
     }
     out.push(candidate);
@@ -679,18 +748,24 @@ function corpusToPriorBayCards(corpus: PastBayExclusion): PriorBayCards {
     around: corpus.recentCards.map((c) => ({
       title: c.title,
       url: c.url,
+      dek: c.dek,
     })),
   };
+}
+
+function corpusFollowUps(corpus: PastBayExclusion): StoryText[] {
+  return corpus.followUpCards.map((c) => toStoryText(c));
 }
 
 /**
  * Homepage / dated-edition Around the bay: drop every card that already
  * appeared in ANY past morning letter or homepage edition (URL / normalized
  * title), plus same-story second-outlet rewrites inside
- * SAME_STORY_LOOKBACK_DAYS. A shorter unused mix beats recycling. Staff
- * originals are not passed in (lead is separate). preferHardNews defaults
- * true so unattended pulls put free/RE hard news ahead of soft fillers.
- * Outlet caps (9&10 ≤2, RE ≤2, Eyes Only ≤2) live in selectAroundTheBay.
+ * SAME_STORY_LOOKBACK_DAYS and entity follow-ups inside FOLLOWUP_LOOKBACK_DAYS.
+ * A shorter unused mix beats recycling. Staff originals are not passed in
+ * (lead is separate). preferHardNews defaults true so unattended pulls put
+ * free/RE hard news ahead of soft fillers. Outlet caps (9&10 ≤2, RE ≤2,
+ * Eyes Only ≤2) live in selectAroundTheBay.
  */
 export function selectFreshAroundTheBay(
   clusters: ClusteredStory[],
@@ -709,17 +784,20 @@ export function selectFreshAroundTheBay(
     at,
   );
   const priorCards = corpusToPriorBayCards(corpus);
+  const priorFollowUps = corpusFollowUps(corpus);
   const bayExclude = expandExcludedWithClusterMembers(
     corpus.identities,
     clusters,
     priorCards,
+    priorFollowUps,
   );
   const priorTitles = corpus.recentCards.map((c) => c.title);
 
   // Rank unused stories first — do not score a pool dominated by already-run heads.
   const unused = clusters.filter(
     (c) =>
-      !c.is_original && !clusterHitsExcluded(c, bayExclude, priorTitles),
+      !c.is_original &&
+      !clusterHitsExcluded(c, bayExclude, priorTitles, priorFollowUps),
   );
 
   const candidates = selectAroundTheBay(unused, {
@@ -739,6 +817,7 @@ export function selectFreshAroundTheBay(
     bayExclude,
     BAY_AROUND_MAX,
     priorTitles,
+    priorFollowUps,
   );
 }
 
@@ -759,10 +838,16 @@ export function pickAroundBackfillCard(
     at,
   );
   const priorCards = corpusToPriorBayCards(corpus);
+  const priorFollowUps = [
+    ...corpusFollowUps(corpus),
+    toStoryText(lead),
+    ...around.map((c) => toStoryText(c)),
+  ];
   const priorExpanded = expandExcludedWithClusterMembers(
     corpus.identities,
     clusters,
     priorCards,
+    priorFollowUps,
   );
   const priorTitles = [
     ...corpus.recentCards.map((c) => c.title),
@@ -775,7 +860,7 @@ export function pickAroundBackfillCard(
 
   const unused = clusters.filter((c) => {
     if (c.is_original) return false;
-    return !clusterHitsExcluded(c, held, priorTitles);
+    return !clusterHitsExcluded(c, held, priorTitles, priorFollowUps);
   });
   const ranked = selectAroundTheBay(unused, {
     limit: 8,
@@ -792,6 +877,7 @@ export function pickAroundBackfillCard(
     held,
     1,
     priorTitles,
+    priorFollowUps,
   );
   return picked[0] ?? null;
 }
@@ -803,6 +889,8 @@ export function pickAroundBackfillCard(
  * - Every past morning letter and homepage edition in the archive — never
  *   recycle a bay or alert card that already ran (URL / title).
  * - Same-story second-outlet rewrites inside SAME_STORY_LOOKBACK_DAYS stay out.
+ * - Entity follow-ups (shared project / site / address / dollar cues in
+ *   title+dek) inside FOLLOWUP_LOOKBACK_DAYS stay out of auto-pick.
  * - When a prior identity hits a cluster, every member URL/title is excluded
  *   so a second-desk rewrite cannot follow.
  * - Lead (“The one to read”): newest unused original, else best unused hard
@@ -842,17 +930,25 @@ export function buildEmailEditionSnapshot(
   );
   const clusters = clusterStories(data.stories, data.sources);
   const priorCards = corpusToPriorBayCards(corpus);
+  const priorFollowUps = corpusFollowUps(corpus);
   const priorTitles = corpus.recentCards.map((c) => c.title);
   const priorExpanded = expandExcludedWithClusterMembers(
     corpus.identities,
     clusters,
     priorCards,
+    priorFollowUps,
   );
 
   const leadLocked = Boolean(options.lead_locked && options.lead);
   const autoLead = leadLocked
     ? null
-    : pickFreshLeadForLetter(clusters, priorExpanded, priorTitles, at);
+    : pickFreshLeadForLetter(
+        clusters,
+        priorExpanded,
+        priorTitles,
+        at,
+        priorFollowUps,
+      );
   const lead: EmailStoryCard | null = leadLocked
     ? options.lead ?? null
     : autoLead;
@@ -863,11 +959,19 @@ export function buildEmailEditionSnapshot(
   const aroundPriorTitles = lead
     ? [...priorTitles, lead.title]
     : priorTitles;
+  const aroundFollowUps = lead
+    ? [...priorFollowUps, toStoryText(lead)]
+    : priorFollowUps;
 
   // Any past letter or homepage appearance blocks everyone — hard news included.
   const unused = clusters.filter((c) => {
     if (c.is_original) return false;
-    return !clusterHitsExcluded(c, aroundExclude, aroundPriorTitles);
+    return !clusterHitsExcluded(
+      c,
+      aroundExclude,
+      aroundPriorTitles,
+      aroundFollowUps,
+    );
   });
   const aroundClusters = selectAroundTheBay(unused, {
     limit: 24,
@@ -884,6 +988,7 @@ export function buildEmailEditionSnapshot(
     aroundExclude,
     LETTER_AROUND_MAX,
     aroundPriorTitles,
+    aroundFollowUps,
   );
   const aroundLocked = Boolean(
     options.around_locked && Array.isArray(options.around),
