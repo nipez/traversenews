@@ -41,8 +41,9 @@
     "STAFF_SITES": "traverse,ann-arbor"
   },
   "triggers": {
-    // Same Detroit wall times as Traverse. Letter cron is preview-only
+    // Same Detroit wall times as Traverse. Letter auto-preview retries every
+    // 15m across UTC 12–14 (Detroit 8:00–9:00 EST+EDT) and is preview-only
     // (SiteConfig.letterPreviewOnly) until a cultivator is live.
-    "crons": ["30 11 * * 1-6", "0 12 * * 1-6", "0 6 * * *"]
+    "crons": ["30 11 * * 1-6", "*/15 12-14 * * 1-6", "0 6 * * *"]
   }
 }

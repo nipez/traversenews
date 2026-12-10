@@ -186,14 +186,14 @@ curl https://traverse-news.nickperez.workers.dev/
 
 Mon–Sat at **11:30 UTC** (7:30am EDT): `30 11 * * 1-6` in `wrangler.jsonc` → `cloudflare-worker.ts` `scheduled` handler POSTs `/api/pull` via the self service binding.
 
-Mon–Sat at **12:00 UTC** (8:00am EDT): `0 12 * * 1-6` → POST `/api/desk/email/send` with `{"preview":true}` (Nick-only preview; does not mark the day publicly sent). **Live send** is from Desk `/desk/email` (POST `{"live":true,"preview":false}` to the same route). Empty `{}` is rejected — mode must be explicit.
+Mon–Sat every **15 minutes across UTC 12–14** (`*/15 12-14 * * 1-6`), wall-clock gated to **America/Detroit 8:00–9:00** (covers both EST and EDT; the old `0 12 * * 1-6` fired at 7:00am EST). POST `/api/desk/email/send` with `{"preview":true,"auto":true}` — Nick-only preview of a Desk-locked lead+Around only; unlocked ticks skip and retry. Does not mark the day publicly sent. Locking on Desk does not send. **Live send** is from Desk `/desk/email` (POST `{"live":true,"preview":false}` to the same route). Empty `{}` is rejected — mode must be explicit.
 
 Test locally:
 
 ```bash
 npx wrangler dev --test-scheduled
 curl "http://localhost:8787/__scheduled?cron=30+11+*+*+1-6"
-curl "http://localhost:8787/__scheduled?cron=0+12+*+*+1-6"
+curl "http://localhost:8787/__scheduled?cron=%2A/15+12-14+*+*+1-6"
 ```
 
 Secrets already set on the Worker for Desk demo mode: `DEV_DESK_PASSWORD`, `DEV_DESK_EMAIL`. Bind Supabase vars the same way when ready (optional):

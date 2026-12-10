@@ -1205,6 +1205,26 @@ export async function markEmailLetterPreviewed(
   await saveStore(data);
 }
 
+/**
+ * Clear Nick-only preview idempotency for a Detroit date.
+ * Used when Desk locks lead/Around after a stale auto-mix preview so a normal
+ * Preview (without force) can mail the locked mix. Does not touch live send.
+ */
+export async function clearEmailLetterPreview(date: string): Promise<void> {
+  const kv = await getTraverseDataKv();
+  if (kv?.delete) {
+    const { morningLetterPreviewKvKey } = await import("@/lib/email-letter");
+    await kv.delete(morningLetterPreviewKvKey(date));
+  }
+
+  const data = await loadStore();
+  if (!data.email_letter_previews?.[date]) return;
+  const next = { ...(data.email_letter_previews ?? {}) };
+  delete next[date];
+  data.email_letter_previews = next;
+  await saveStore(data);
+}
+
 function morningLetterOneOffKvKey(date: string): string {
   return `morning_letter_oneoff:${date}`;
 }

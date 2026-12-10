@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { isDeskRequestAuthed } from "@/lib/auth";
-import { setEmailEditionAround } from "@/lib/data/store";
+import {
+  clearEmailLetterPreview,
+  setEmailEditionAround,
+} from "@/lib/data/store";
 import {
   deskLetterMixHint,
   normalizeDeskAroundSelection,
 } from "@/lib/desk-letter-cards";
-import { LETTER_AROUND_MAX } from "@/lib/email-editions";
+import { emailDetroitDateKey, LETTER_AROUND_MAX } from "@/lib/email-editions";
 import {
   buildMorningLetterSubject,
   resolveMorningLetterSubject,
@@ -21,7 +24,8 @@ export const dynamic = "force-dynamic";
  * - null → clear lock; rebuild Around from the live mixer (keeps subject_override)
  *
  * Auth: Desk cookie OR Authorization: Bearer <DESK_IMPORT_TOKEN|DEV_DESK_PASSWORD>
- * Does not send mail. Does not invent reporting.
+ * Does not send mail. Does not invent reporting. Locking clears a prior
+ * already_previewed marker so Desk Preview can mail the locked mix without force.
  */
 export async function POST(request: Request) {
   if (!(await isDeskRequestAuthed(request))) {
@@ -60,6 +64,8 @@ export async function POST(request: Request) {
   }
 
   const edition = await setEmailEditionAround(parsed.around);
+  // Stale auto-mix preview must not block a normal Preview of this lock.
+  await clearEmailLetterPreview(edition.date || emailDetroitDateKey());
   return NextResponse.json({
     ok: true,
     date: edition.date,
