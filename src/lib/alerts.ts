@@ -153,6 +153,27 @@ export function selectAlerts(
     }));
 }
 
+type DatedAlertCard = { published_at: string };
+
+/**
+ * Read-time freshness for compact public snapshot cards.
+ * Warm `public:home:v1` / `public:alerts:v1` rows were built before the
+ * cutoff existed — filter on every public GET so a deploy alone hides stale
+ * strip rows without waiting for the next pull/import rebuild.
+ */
+export function filterFreshAlertCards<T extends DatedAlertCard>(
+  cards: T[],
+  options: { maxAgeDays?: number; limit?: number; now?: Date } = {},
+): T[] {
+  const maxAgeDays = options.maxAgeDays ?? ALERTS_MAX_AGE_DAYS;
+  const now = options.now ?? new Date();
+  const fresh = cards.filter(
+    (card) => alertAgeDays(card.published_at, now) <= maxAgeDays,
+  );
+  if (options.limit == null) return fresh;
+  return fresh.slice(0, options.limit);
+}
+
 export function stableStoryId(sourceId: string, url: string): string {
   return `story_${shortHash(`${sourceId}:${url.trim()}`)}`;
 }

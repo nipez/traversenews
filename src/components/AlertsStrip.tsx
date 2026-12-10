@@ -1,9 +1,12 @@
+import { filterFreshAlertCards } from "@/lib/alerts";
 import { formatAlertDay } from "@/lib/dates";
 
 /**
  * Homepage Alerts rail — real Facebook tip wires only.
  * Renders nothing when empty (no dummy strip, no stale fallback).
  * Accepts compact public snapshot cards (not full Story rows).
+ * Re-filters on render so a warm public:home snapshot cannot show
+ * pre-cutoff rows after a deploy.
  */
 export function AlertsStrip({
   items,
@@ -17,7 +20,8 @@ export function AlertsStrip({
     published_at: string;
   }>;
 }) {
-  if (items.length === 0) return null;
+  const fresh = filterFreshAlertCards(items, { limit: 3 });
+  if (fresh.length === 0) return null;
 
   return (
     <section id="alerts" className="alerts-strip" aria-label="Alerts">
@@ -29,7 +33,7 @@ export function AlertsStrip({
         </p>
       </div>
       <ul className="alerts-list">
-        {items.map((item) => (
+        {fresh.map((item) => (
           <li key={item.id} className="alerts-row">
             <div className="alerts-meta">
               <span className="alerts-pill">{item.source_name}</span>

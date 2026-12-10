@@ -1,6 +1,7 @@
 import { DeskRail } from "@/components/DeskRail";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
+import { filterFreshAlertCards } from "@/lib/alerts";
 import { formatAlertDay } from "@/lib/dates";
 import {
   publicMetaDescriptions,
@@ -23,7 +24,8 @@ export function generateMetadata() {
 }
 
 function AlertsList({ items }: { items: PublicAlertCard[] }) {
-  if (items.length === 0) {
+  const fresh = filterFreshAlertCards(items, { limit: 20 });
+  if (fresh.length === 0) {
     return (
       <p className="alerts-page-empty">
         No fresh alerts right now. Closures and warnings show here for three
@@ -34,7 +36,7 @@ function AlertsList({ items }: { items: PublicAlertCard[] }) {
 
   return (
     <ul className="alerts-page-list">
-      {items.map((item) => (
+      {fresh.map((item) => (
         <li key={item.id} className="alerts-page-item">
           <div className="alerts-meta">
             <span className="alerts-pill">{item.source_name}</span>

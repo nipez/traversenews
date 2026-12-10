@@ -7,6 +7,7 @@ import {
   ALERTS_MAX_AGE_DAYS,
   ALERT_SOURCE_IDS,
   alertAgeDays,
+  filterFreshAlertCards,
   inferAlertSourceIdFromUrl,
   isAlertSourceId,
   resolveAlertSourceId,
@@ -258,6 +259,31 @@ assert.equal(
   "Mon",
 );
 assert.equal(formatAlertDay(staleAt, nowFixed), "Oct 20");
+
+// Read-time filter (warm public:home / public:alerts bypass write-time selectAlerts)
+const snapshotCards = [
+  {
+    id: "story_38a488b6",
+    published_at: "2026-10-16T12:00:00-04:00",
+    title: "Hammond Road closed",
+  },
+  {
+    id: "story_fresh_card",
+    published_at: yesterdayAt,
+    title: "Fresh crash",
+  },
+];
+assert.deepEqual(
+  filterFreshAlertCards(snapshotCards, { now: nowFixed }).map((c) => c.id),
+  ["story_fresh_card"],
+);
+assert.deepEqual(
+  filterFreshAlertCards(snapshotCards.filter((c) => c.id.startsWith("story_38")), {
+    now: nowFixed,
+  }),
+  [],
+  "Oct 16 GTCRC cards alone → empty (hide strip)",
+);
 
 // Import path keeps published_at when provided
 const withPosted = normalizeImportedStories(
