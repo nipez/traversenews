@@ -1,9 +1,17 @@
 import { ALERT_SOURCE_IDS } from "@/lib/alert-sources";
+import { detroitDayKey } from "@/lib/dates";
 import { shortHash } from "@/lib/events";
 import { isAlertSource, sourceById } from "@/lib/source-lanes";
 import type { Source, Story } from "@/lib/types";
 
 export { ALERT_SOURCE_IDS, TRAVERSE_ALERT_SOURCES } from "@/lib/alert-sources";
+
+/**
+ * Public Alerts strip /alerts page: drop anything older than this many
+ * America/Detroit calendar days. Single knob — never fall back to stale rows.
+ * Morning letter selectAlerts does not pass maxAgeDays (unchanged).
+ */
+export const ALERTS_MAX_AGE_DAYS = 3;
 
 /**
  * True when this source belongs on the Alerts strip (and must stay off Around
@@ -95,20 +103,45 @@ export function resolveAlertSourceId(
 export type AlertItem = Story & { source_name: string };
 
 /**
- * Real pulled alert stories only. Newest first, max 3.
- * Empty → caller must hide the strip (no dummy copy).
+ * America/Detroit calendar-day age (0 = today). Invalid timestamps → Infinity
+ * so they never pass a freshness window.
+ */
+export function alertAgeDays(
+  publishedAt: string,
+  now: Date = new Date(),
+): number {
+  const published = new Date(publishedAt);
+  if (Number.isNaN(published.getTime())) return Number.POSITIVE_INFINITY;
+  const [ny, nm, nd] = detroitDayKey(now).split("-").map(Number);
+  const [py, pm, pd] = detroitDayKey(published).split("-").map(Number);
+  const startOfToday = Date.UTC(ny, nm - 1, nd);
+  const startOfPosted = Date.UTC(py, pm - 1, pd);
+  return Math.round((startOfToday - startOfPosted) / 86_400_000);
+}
+
+/**
+ * Real pulled alert stories only. Newest first, max 3 by default.
+ * Pass maxAgeDays (e.g. ALERTS_MAX_AGE_DAYS) for the public strip/page —
+ * empty → caller must hide the strip (no dummy / stale fallback).
  */
 export function selectAlerts(
   stories: Story[],
   sources: Source[],
-  options: { limit?: number } = {},
+  options: { limit?: number; maxAgeDays?: number; now?: Date } = {},
 ): AlertItem[] {
   const limit = options.limit ?? 3;
+  const now = options.now ?? new Date();
+  const maxAgeDays = options.maxAgeDays;
   const nameById = new Map(sources.map((s) => [s.id, s.name]));
 
   return stories
     .filter((s) => !s.is_original && isAlertSourceId(s.source_id, sources))
     .filter((s) => s.title.trim().length > 0 && s.url.trim().length > 0)
+    .filter((s) =>
+      maxAgeDays == null
+        ? true
+        : alertAgeDays(s.published_at, now) <= maxAgeDays,
+    )
     .sort(
       (a, b) =>
         new Date(b.published_at).getTime() - new Date(a.published_at).getTime(),

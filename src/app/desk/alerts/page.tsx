@@ -1,6 +1,11 @@
 import { DeskChrome } from "@/components/desk/DeskChrome";
 import { AddAlertForm } from "@/components/desk/AddAlertForm";
-import { isAlertSourceId, selectAlerts } from "@/lib/alerts";
+import {
+  ALERTS_MAX_AGE_DAYS,
+  isAlertSourceId,
+  selectAlerts,
+} from "@/lib/alerts";
+import { formatAlertDay, formatShortDate } from "@/lib/dates";
 import { getAppData } from "@/lib/data/store";
 import { getSite } from "@/lib/sites";
 
@@ -8,7 +13,10 @@ export const dynamic = "force-dynamic";
 
 export default async function DeskAlertsPage() {
   const data = await getAppData();
-  const strip = selectAlerts(data.stories, data.sources, { limit: 3 });
+  const strip = selectAlerts(data.stories, data.sources, {
+    limit: 3,
+    maxAgeDays: ALERTS_MAX_AGE_DAYS,
+  });
   const allAlertStories = data.stories
     .filter((s) => !s.is_original && isAlertSourceId(s.source_id))
     .sort(
@@ -50,8 +58,9 @@ export default async function DeskAlertsPage() {
           </h2>
           {strip.length === 0 ? (
             <p className="mt-2 text-sm text-muted">
-              Empty — homepage Alerts strip stays hidden until something is
-              saved.
+              Empty — homepage Alerts strip stays hidden until something fresh
+              (≤{ALERTS_MAX_AGE_DAYS} Detroit days) is saved. Stale rows are
+              never shown as a fallback.
             </p>
           ) : (
             <ul className="mt-3 space-y-3">
@@ -59,6 +68,8 @@ export default async function DeskAlertsPage() {
                 <li key={a.id} className="border-b border-[#e6ddd0] pb-3">
                   <p className="text-xs font-semibold tracking-wide text-muted-2 uppercase">
                     {a.source_name}
+                    {" · "}
+                    {formatAlertDay(a.published_at)}
                   </p>
                   <a
                     href={a.url}
@@ -77,7 +88,7 @@ export default async function DeskAlertsPage() {
           )}
         </section>
 
-        {allAlertStories.length > strip.length ? (
+        {allAlertStories.length > 0 ? (
           <section className="mt-8">
             <h2 className="text-[0.68rem] font-bold tracking-[0.1em] text-ink uppercase">
               Stored alerts ({allAlertStories.length})
@@ -86,6 +97,8 @@ export default async function DeskAlertsPage() {
               {allAlertStories.slice(0, 12).map((s) => (
                 <li key={s.id}>
                   <span className="text-muted-2">{sourceName(s.source_id)}</span>
+                  {" · "}
+                  {formatShortDate(s.published_at)}
                   {" · "}
                   {s.title}
                 </li>

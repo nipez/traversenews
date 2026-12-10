@@ -7,7 +7,7 @@
  * rebuild all snapshots, return (no N+1).
  */
 
-import { selectAlerts } from "@/lib/alerts";
+import { ALERTS_MAX_AGE_DAYS, selectAlerts } from "@/lib/alerts";
 import {
   selectNextWeekAthletics,
   selectThisWeekAthletics,
@@ -401,9 +401,11 @@ export function buildHomeSnapshot(data: AppData, at = new Date()): PublicHomeSna
   const civic = selectCivicUpcoming(data.events, data.sources, at.getTime())
     .slice(0, 6)
     .map(compactEvent);
-  const alerts = selectAlerts(data.stories, data.sources, { limit: 3 }).map(
-    toAlert,
-  );
+  const alerts = selectAlerts(data.stories, data.sources, {
+    limit: 3,
+    maxAgeDays: ALERTS_MAX_AGE_DAYS,
+    now: at,
+  }).map(toAlert);
 
   return {
     v: 1,
@@ -561,7 +563,11 @@ export function buildAlertsSnapshot(
   return {
     v: 1,
     captured_at: at.toISOString(),
-    alerts: selectAlerts(data.stories, data.sources, { limit: 3 }).map(toAlert),
+    alerts: selectAlerts(data.stories, data.sources, {
+      limit: 20,
+      maxAgeDays: ALERTS_MAX_AGE_DAYS,
+      now: at,
+    }).map(toAlert),
   };
 }
 

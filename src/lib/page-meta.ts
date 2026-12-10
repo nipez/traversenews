@@ -28,6 +28,7 @@ export function publicTitleSegments() {
     editions: `Daily editions · ${place}`,
     tips: `Send a tip · ${place}`,
     search: "Search",
+    alerts: `Alerts · ${place}`,
   } as const;
 }
 
@@ -50,6 +51,7 @@ export function publicMetaDescriptions() {
     editions: `Daily ${place} editions archived on ${mark}.`,
     tips: `Send a tip or correction to the ${mark} desk covering ${place}.`,
     search: `Search headlines, events, civic meetings, schools, and alerts on ${mark}.`,
+    alerts: `Official crashes, outages, closures, and warnings in ${place} — fresh for three days on ${mark}.`,
   } as const;
 }
 

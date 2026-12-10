@@ -327,6 +327,7 @@ curl -X POST https://traverse-news.nickperez.workers.dev/api/desk/stories/import
 
 - Auth: same as events import (`DESK_IMPORT_TOKEN` or `DEV_DESK_PASSWORD`).
 - Default `source_id`: `src_gt911`. Also accepts `src_gtcrc`, `src_bata_fb`, `src_bata` (printed/GTFS), and `src_ticker_fb` (Ticker Facebook tips only). Agency Facebook URLs are inferred from the page path/id when importing.
+- Always send `published_at` (agency post time). Homepage strip + `/alerts` date from that field and hide rows older than `ALERTS_MAX_AGE_DAYS` (3 America/Detroit calendar days). Empty → strip hidden; never fall back to stale.
 - Replaces that source’s story rows when `replace: true` (default). Does not wipe RSS / originals.
 - Hand-add from Desk **Alerts** (`/desk/alerts`): paste URL + title (+ optional dek), `replace: false`. If the URL is already on the strip, API returns `409` + `needsConfirm` until `confirm: true` (Replace) or the editor Skips.
 - RSS pulls preserve browser-imported alert stories for other source ids.

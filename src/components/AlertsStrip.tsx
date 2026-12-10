@@ -1,6 +1,8 @@
+import { formatAlertDay } from "@/lib/dates";
+
 /**
  * Homepage Alerts rail — real Facebook tip wires only.
- * Renders nothing when empty (no dummy strip).
+ * Renders nothing when empty (no dummy strip, no stale fallback).
  * Accepts compact public snapshot cards (not full Story rows).
  */
 export function AlertsStrip({
@@ -12,6 +14,7 @@ export function AlertsStrip({
     dek: string;
     url: string;
     source_name: string;
+    published_at: string;
   }>;
 }) {
   if (items.length === 0) return null;
@@ -19,12 +22,19 @@ export function AlertsStrip({
   return (
     <section id="alerts" className="alerts-strip" aria-label="Alerts">
       <div className="alerts-head">
-        <p className="alerts-kicker">Alerts</p>
+        <p className="alerts-kicker">
+          <a href="/alerts" className="alerts-kicker-link">
+            Alerts
+          </a>
+        </p>
       </div>
       <ul className="alerts-list">
         {items.map((item) => (
           <li key={item.id} className="alerts-row">
-            <span className="alerts-pill">{item.source_name}</span>
+            <div className="alerts-meta">
+              <span className="alerts-pill">{item.source_name}</span>
+              <span className="bay-rel">{formatAlertDay(item.published_at)}</span>
+            </div>
             <div className="alerts-copy">
               <a
                 href={item.url}

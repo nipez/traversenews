@@ -335,6 +335,36 @@ export function formatBayDay(iso: string): string {
   }).format(new Date(iso));
 }
 
+/**
+ * Alert strip /alerts posted label in America/Detroit:
+ * Today · Yesterday · weekday short within the past week · else "Oct 20".
+ */
+export function formatAlertDay(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+
+  const [ny, nm, nd] = detroitDayKey(now).split("-").map(Number);
+  const [py, pm, pd] = detroitDayKey(d).split("-").map(Number);
+  const startOfToday = Date.UTC(ny, nm - 1, nd);
+  const startOfPosted = Date.UTC(py, pm - 1, pd);
+  const dayDiff = Math.round((startOfToday - startOfPosted) / 86_400_000);
+
+  if (dayDiff === 0) return "Today";
+  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff >= 2 && dayDiff <= 6) {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: DETROIT,
+      weekday: "short",
+    }).format(d);
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: DETROIT,
+    month: "short",
+    day: "numeric",
+  }).format(d);
+}
+
 export function formatEventWhen(
   iso: string,
   now = new Date(),
