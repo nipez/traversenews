@@ -79,7 +79,7 @@ That is the whole vision: be the one tab that covers Ann Arbor and the Washtenaw
 
 [Events](/events) is concerts, markets, library programs, and nights out. [Civic](/civic) is boards and government only. [Schools](/schools) is important district dates — calendars you can trust, not every bake sale. [Sports](/sports) is area high-school games and sports headlines — not University of Michigan varsity. [Shows](/shows) is movies and live theatre. [Local](/local) is useful outbound directories.
 
-[Alerts](/#alerts) is official only: crashes, outages, closures, and warnings.
+[Alerts](/alerts) is official only: crashes, outages, closures, and warnings.
 
 **Morning email** is the same paper in your inbox. One pass before the day starts.
 

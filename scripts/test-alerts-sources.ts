@@ -4,7 +4,9 @@
  */
 import assert from "node:assert/strict";
 import {
+  ALERTS_MAX_AGE_DAYS,
   ALERT_SOURCE_IDS,
+  alertAgeDays,
   inferAlertSourceIdFromUrl,
   isAlertSourceId,
   resolveAlertSourceId,
@@ -14,6 +16,7 @@ import {
 import { selectAroundTheBay } from "../src/lib/around";
 import { createSeedData } from "../src/lib/data/seed";
 import { resetSeedCatalog } from "../src/lib/data/store";
+import { formatAlertDay } from "../src/lib/dates";
 import { normalizeImportedStories } from "../src/lib/desk/import-stories";
 import { clusterStories } from "../src/lib/pull/cluster";
 import { resetSiteCache } from "../src/lib/sites";
@@ -202,6 +205,77 @@ assert.ok(
 assert.ok(
   bay.some((c) => c.sources.some((s) => s.id === "src_ipr")),
   "ordinary wire still eligible for bay",
+);
+
+assert.equal(ALERTS_MAX_AGE_DAYS, 3, "public freshness window is 3 days");
+
+// Freshness: stale rows drop; never fall back to old ones
+const nowFixed = new Date("2026-12-10T15:00:00-05:00");
+const staleAt = "2026-10-20T12:00:00-04:00";
+const yesterdayAt = "2026-12-09T09:00:00-05:00";
+const freshStory: Story = {
+  ...alertStories[0]!,
+  id: "story_fresh",
+  published_at: yesterdayAt,
+};
+const staleStory: Story = {
+  ...alertStories[1]!,
+  id: "story_stale",
+  published_at: staleAt,
+};
+assert.equal(alertAgeDays(staleAt, nowFixed) > ALERTS_MAX_AGE_DAYS, true);
+assert.equal(alertAgeDays(yesterdayAt, nowFixed), 1);
+const publicStrip = selectAlerts([freshStory, staleStory], seed.sources, {
+  limit: 3,
+  maxAgeDays: ALERTS_MAX_AGE_DAYS,
+  now: nowFixed,
+});
+assert.equal(publicStrip.length, 1);
+assert.equal(publicStrip[0]?.id, "story_fresh");
+const emptyStrip = selectAlerts([staleStory], seed.sources, {
+  limit: 3,
+  maxAgeDays: ALERTS_MAX_AGE_DAYS,
+  now: nowFixed,
+});
+assert.equal(emptyStrip.length, 0, "stale-only → empty (hide strip)");
+const letterStillSeesStale = selectAlerts([staleStory], seed.sources, {
+  limit: 3,
+  now: nowFixed,
+});
+assert.equal(
+  letterStillSeesStale.length,
+  1,
+  "morning letter path omits maxAgeDays",
+);
+
+assert.equal(formatAlertDay(yesterdayAt, nowFixed), "Yesterday");
+assert.equal(
+  formatAlertDay("2026-12-10T08:00:00-05:00", nowFixed),
+  "Today",
+);
+assert.equal(
+  formatAlertDay("2026-12-07T08:00:00-05:00", nowFixed),
+  "Mon",
+);
+assert.equal(formatAlertDay(staleAt, nowFixed), "Oct 20");
+
+// Import path keeps published_at when provided
+const withPosted = normalizeImportedStories(
+  [
+    {
+      title: "Hammond closed this week",
+      url: "https://www.facebook.com/p/Grand-Traverse-County-Road-Commission-100064583803947/posts/abc",
+      published_at: "2026-10-20T14:30:00-04:00",
+      source_id: "src_gtcrc",
+    },
+  ],
+  seed.sources,
+  "src_gtcrc",
+);
+assert.equal(withPosted.imported.length, 1);
+assert.equal(
+  withPosted.imported[0]?.published_at,
+  new Date("2026-10-20T14:30:00-04:00").toISOString(),
 );
 
 console.log("test-alerts-sources: ok");

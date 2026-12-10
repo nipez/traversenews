@@ -100,6 +100,16 @@ export function DeskRail({
               Shows
             </Link>
           </li>
+          <li>
+            <Link
+              href="/alerts"
+              className={
+                active === "/alerts" ? "about-rail-nav-active" : undefined
+              }
+            >
+              Alerts
+            </Link>
+          </li>
         </ul>
       </div>
 

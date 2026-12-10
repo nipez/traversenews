@@ -33,7 +33,7 @@ That is the whole vision: be the one tab that covers Traverse City and the towns
 
 [Events](/events) is concerts, markets, library programs, and nights out. [Civic](/civic) is boards and government only. [Schools](/schools) is important district dates — calendars you can trust, not every bake sale. [Sports](/sports) is area games and sports headlines. [Shows](/shows) is movies and live theatre. [Local](/local) is useful outbound directories: where to look when you need a number, a map, or an office. We pull from public listings. If a source does not print a time, we leave it blank.
 
-[Alerts](/#alerts) is official only: crashes, outages, closures, and warnings.
+[Alerts](/alerts) is official only: crashes, outages, closures, and warnings.
 
 **Morning email** is the same paper in your inbox. One pass before the day starts.
 
