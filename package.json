@@ -31,6 +31,7 @@
     "test:letter-listings-window": "tsx scripts/test-letter-listings-window.ts",
     "test:letter-on-stage": "tsx scripts/test-letter-on-stage.ts",
     "test:auto-mix-exclusion": "tsx scripts/test-auto-mix-exclusion.ts",
+    "test:same-story-followup": "tsx scripts/test-same-story-followup.ts",
     "test:homepage-bay-lock": "tsx scripts/test-homepage-bay-lock.ts",
     "test:desk-pull-flash": "tsx scripts/test-desk-pull-flash.ts",
     "test:text-encoding": "tsx scripts/test-text-encoding.ts",

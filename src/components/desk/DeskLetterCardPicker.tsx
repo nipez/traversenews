@@ -165,8 +165,8 @@ export function DeskLetterCardPicker({
       </h2>
       <p className="mt-1 text-sm text-[#444]">
         {variant === "homepage"
-          ? `Pick up to ${max} cards for today’s public homepage bay. Flags show why auto mix drops a card (already ran, or same story as a prior head). Saves lock the mix — pulls keep it until you reset to auto.`
-          : `Pick up to ${max} cards for today's morning letter. Flags show why auto mix drops a card (already ran, or same story as a prior head). Preview and send lock the mix you see here — pulls keep it until you reset to auto.`}
+          ? `Pick up to ${max} cards for today’s public homepage bay. Flags show why auto mix drops a card (already ran, same story, or possible follow-up of a prior head). Saves lock the mix — pulls keep it until you reset to auto.`
+          : `Pick up to ${max} cards for today's morning letter. Flags show why auto mix drops a card (already ran, same story, or possible follow-up of a prior head). Preview and send lock the mix you see here — pulls keep it until you reset to auto.`}
       </p>
 
       <p className="mt-3 text-sm text-muted">
