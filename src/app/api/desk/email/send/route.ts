@@ -22,6 +22,9 @@ import {
   resolvePreviewLetterRecipients,
 } from "@/lib/email-letter";
 import {
+  decideAutoPreview,
+} from "@/lib/email-letter-auto-preview";
+import {
   isSecondLiveSendBlocked,
   resolveDeskLetterSendMode,
   SECOND_LIVE_SEND_ERROR,
@@ -128,6 +131,9 @@ async function sendLetterToOneRecipient(args: {
  * Body (mode is required — empty `{}` is rejected; incident 2026-09-22):
  * - `{ preview: true }` or `{ mode: "preview" }` — Nick-only preview
  *   (`Preview · ` subject). Uses today’s stored `email_editions` row when present.
+ * - `{ preview: true, auto: true }` — Worker cron path. Skips (no mark) when
+ *   outside Detroit 8:00–9:00, or when lead/Around are not Desk-locked.
+ *   Manual Desk preview omits `auto` and can still mail an unlocked mix.
  * - `{ live: true, preview: false }` or `{ mode: "live" }` — full subscriber
  *   list; marks morning_letter_sent.
  * - `{ around: EmailStoryCard[] }` — Desk Preview/Send locks this exact Around
@@ -165,6 +171,7 @@ export async function POST(request: Request) {
     preview?: unknown;
     live?: unknown;
     mode?: unknown;
+    auto?: unknown;
     confirm_second_live?: unknown;
     rebuild?: unknown;
     around?: unknown;
@@ -180,6 +187,7 @@ export async function POST(request: Request) {
 
   const preview = modeResult.mode === "preview";
   const force = body.force === true;
+  const auto = body.auto === true;
   const confirmSecondLive = body.confirm_second_live === true;
   const rebuild = body.rebuild === true;
   const hasAround = Object.prototype.hasOwnProperty.call(body, "around");
@@ -224,7 +232,31 @@ export async function POST(request: Request) {
   }
 
   if (preview) {
-    if (!force && (await getEmailLetterPreview(today))) {
+    // Worker cron only: wait for a Desk-locked mix inside Detroit 8:00–9:00.
+    // Manual Desk preview omits auto and is unchanged. Locking never sends.
+    // force bypasses already_previewed only — never the lock/window gates.
+    if (auto) {
+      const storedForAuto = await getEmailEdition(today);
+      const decision = decideAutoPreview({
+        edition: storedForAuto,
+        alreadyPreviewed:
+          !force && Boolean(await getEmailLetterPreview(today)),
+      });
+      if (!decision.attempt) {
+        return NextResponse.json({
+          ok: true,
+          skipped: decision.reason,
+          preview: true,
+          auto: true,
+          date: today,
+          around: storedForAuto?.around ?? [],
+          around_locked: Boolean(
+            storedForAuto?.around_locked ?? deskAroundLocked,
+          ),
+          lead_locked: Boolean(storedForAuto?.lead_locked),
+        });
+      }
+    } else if (!force && (await getEmailLetterPreview(today))) {
       const stored = await getEmailEdition(today);
       return NextResponse.json({
         ok: true,

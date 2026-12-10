@@ -7,6 +7,7 @@ type KvLike = {
     value: string,
     options?: { expirationTtl?: number },
   ): Promise<void>;
+  delete?(key: string): Promise<void>;
 };
 
 export async function getTraverseDataKv(): Promise<KvLike | null> {

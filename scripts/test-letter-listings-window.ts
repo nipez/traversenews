@@ -266,7 +266,7 @@ function baseData(email_editions: EmailEditionSnapshot[]): AppData {
   } as unknown as AppData;
 }
 
-/** Mon–Sat morning letter cron: 8:00 America/Detroit → 12:00 UTC in EDT. */
+/** Mon–Sat morning letter window sample: 8:00 America/Detroit (12:00 UTC EDT). */
 const SEND_MORNINGS_EDT: Array<{ label: string; at: Date; date: string }> = [
   { label: "Mon", at: new Date("2026-10-19T12:00:00.000Z"), date: "2026-10-19" },
   { label: "Tue", at: new Date("2026-10-20T12:00:00.000Z"), date: "2026-10-20" },

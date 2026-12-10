@@ -1,9 +1,15 @@
 // @ts-ignore `.open-next/worker.js` is generated at OpenNext build time
 import { default as handler } from "./.open-next/worker.js";
 import { snapshotAppDataToBackups } from "./src/lib/data/kv-backup";
+import {
+  isDetroitAutoPreviewWindow,
+  isLetterAutoPreviewCron,
+  LETTER_AUTO_PREVIEW_CRON,
+} from "./src/lib/email-letter-auto-preview";
 
 const PULL_CRON = "30 11 * * 1-6";
-const LETTER_CRON = "0 12 * * 1-6";
+/** Every 15m across UTC hours covering Detroit 8:00–9:00 in EST + EDT. */
+const LETTER_CRON = LETTER_AUTO_PREVIEW_CRON;
 /** 2am America/Detroit during EDT (UTC-4). EST → `0 7 * * *`. */
 const BACKUP_CRON = "0 6 * * *";
 
@@ -42,15 +48,17 @@ export default {
   },
 
   /**
-   * Mon–Sat morning pull + Mon–Sat Nick-only letter preview + nightly KV→R2
-   * backup (see wrangler.jsonc triggers.crons). Live/public send is from Desk,
-   * not the letter cron. Backup uses TRAVERSE_DATA + TRAVERSE_BACKUPS directly
+   * Mon–Sat morning pull + Mon–Sat Nick-only letter auto-preview + nightly
+   * KV→R2 backup (see wrangler.jsonc triggers.crons). Auto-preview retries
+   * every 15m from Detroit 8:00–9:00 and only mails a Desk-locked mix.
+   * Locking on Desk does not send. Live/public send is from Desk, not cron.
+   * Backup uses TRAVERSE_DATA + TRAVERSE_BACKUPS directly
    * (no WORKER_SELF_REFERENCE, no public HTTP route for the cron itself).
    * On-demand: POST /api/desk/backup (Desk cookie or Bearer).
    *
    * Test locally: wrangler dev --test-scheduled
    *   curl "http://localhost:8787/__scheduled?cron=30+11+*+*+1-6"
-   *   curl "http://localhost:8787/__scheduled?cron=0+12+*+*+1-6"
+   *   curl "http://localhost:8787/__scheduled?cron=%2A/15+12-14+*+*+1-6"
    *   curl "http://localhost:8787/__scheduled?cron=0+6+*+*+*"
    */
   async scheduled(
@@ -80,7 +88,14 @@ export default {
           return;
         }
 
-        if (cron === LETTER_CRON) {
+        if (cron === LETTER_CRON || isLetterAutoPreviewCron(cron)) {
+          // UTC cron spans EST+EDT; skip ticks outside Detroit 8:00–9:00.
+          if (!isDetroitAutoPreviewWindow()) {
+            console.log(
+              `scheduled letter preview skipped=outside_window cron=${cron}`,
+            );
+            return;
+          }
           const bearer =
             env.DESK_IMPORT_TOKEN?.trim() ||
             env.DEV_DESK_PASSWORD?.trim() ||
@@ -94,7 +109,8 @@ export default {
                   Authorization: `Bearer ${bearer}`,
                   "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ preview: true }),
+                // auto:true → send route requires lead+Around lock; no mail if unlocked.
+                body: JSON.stringify({ preview: true, auto: true }),
               },
             ),
           );

@@ -41,12 +41,16 @@
     "NEXT_PUBLIC_ANN_ARBOR_ORIGIN": "https://ann-arbor-news.nickperez.workers.dev"
   },
   "triggers": {
-    // Mon–Sat pull 7:30am America/Detroit (EDT = UTC-4 → 11:30 UTC).
-    // Morning letter preview (Nick only) Mon-Sat 8:00am America/Detroit
-    // (EDT → 12:00 UTC). Live/public send is from Desk, not this cron.
+    // Mon–Sat pull 7:30am America/Detroit (EDT = UTC-4 → 11:30 UTC;
+    // EST → 12:30 UTC — pull cron is still fixed UTC until Nick says otherwise).
+    // Morning letter auto-preview (Nick only): every 15m across UTC 12–14 so
+    // Detroit 8:00–9:00 is covered in both EST and EDT. Handler wall-clock
+    // gates + requires a Desk-locked lead/Around; unlocked ticks skip.
+    // Old `0 12 * * 1-6` fired at 7:00am EST / 8:00am EDT — that was the early preview.
+    // Live/public send is from Desk, not this cron.
     // KV app_data → private R2 traverse-news-backups at 2:00am America/Detroit
-    // (EDT → 06:00 UTC). EST should shift to 0 7 * * * (pull 12:30, letter 13:00).
+    // (EDT → 06:00 UTC). EST backup should shift to 0 7 * * *.
     // Do not change these schedules without Nick's say-so.
-    "crons": ["30 11 * * 1-6", "0 12 * * 1-6", "0 6 * * *"]
+    "crons": ["30 11 * * 1-6", "*/15 12-14 * * 1-6", "0 6 * * *"]
   }
 }
