@@ -15,6 +15,10 @@ import {
 } from "@/lib/events";
 import { isRecordEagleCluster } from "@/lib/paywall";
 import { clusterStories } from "@/lib/pull/cluster";
+import {
+  selectOnStageShows,
+  showListingToLetterCard,
+} from "@/lib/shows";
 import { sanitizePublicText } from "@/lib/text-encoding";
 import type {
   AppData,
@@ -804,11 +808,11 @@ export function pickAroundBackfillCard(
  * - Lead (“The one to read”): newest unused original, else best unused hard
  *   news — never an already-run original with an empty fallthrough.
  * - Shorter unused mix beats padding with already-run heads. Hard news first.
- * - Sports / What’s on / civic stay in their upcoming windows even when a
- *   prior letter already listed the same game or meeting (they still cannot
- *   resurface as Around cards via collectPastBayExclusion).
+ * - Sports / What’s on / On stage / civic stay in their upcoming windows even
+ *   when a prior letter already listed the same game, show, or meeting (they
+ *   still cannot resurface as Around cards via collectPastBayExclusion).
  *
- * Never invents stories, kickoffs, or meetings.
+ * Never invents stories, kickoffs, showtimes, or meetings.
  */
 export function buildEmailEditionSnapshot(
   data: AppData,
@@ -916,6 +920,15 @@ export function buildEmailEditionSnapshot(
     .map(toEventCard)
     .slice(0, 3);
 
+  // Live venues only (Opera House, Old Town, Alluvion, …) — never AMC/Bay/State
+  // film grids. Same survival rule as sports: keep while still in the window.
+  const on_stage = selectOnStageShows(data.shows ?? [], {
+    now: at,
+    limit: 4,
+    horizonDays: 7,
+    maxPerSource: 2,
+  }).map(showListingToLetterCard);
+
   const civic = dedupeEvents(data.events)
     .filter((e) => isCivicEvent(e, data.sources))
     .filter((e) => eventInUpcomingWindow(e, at))
@@ -957,6 +970,7 @@ export function buildEmailEditionSnapshot(
     tonight,
     civic,
     sports,
+    on_stage,
     weather_line: options.weather_line ?? null,
     subject_override,
     lead_locked: leadLocked || undefined,

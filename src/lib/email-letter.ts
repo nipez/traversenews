@@ -1047,6 +1047,7 @@ export function sanitizeEmailEditionSnapshot(
     tonight: (letter.tonight ?? []).map(sanitizeEventCard),
     civic: (letter.civic ?? []).map(sanitizeEventCard),
     sports: (letter.sports ?? []).map(sanitizeEventCard),
+    on_stage: (letter.on_stage ?? []).map(sanitizeEventCard),
   };
 }
 
@@ -1137,6 +1138,17 @@ export function buildMorningLetter(
     html.push(sectionHeading("🌙", "What's on", `${letterOrigin()}/events`));
     text.push(textSectionHeading("🌙", "What's on"));
     for (const event of letter.tonight) {
+      const rendered = renderEvent(event);
+      html.push(rendered.html);
+      text.push(rendered.text, "");
+    }
+  }
+
+  const onStage = letter.on_stage ?? [];
+  if (onStage.length > 0) {
+    html.push(sectionHeading("🎭", "On stage", `${letterOrigin()}/shows`));
+    text.push(textSectionHeading("🎭", "On stage"));
+    for (const event of onStage) {
       const rendered = renderEvent(event);
       html.push(rendered.html);
       text.push(rendered.text, "");

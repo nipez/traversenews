@@ -192,6 +192,32 @@ export function MorningLetter({
         </ul>
       </div>
 
+      {(letter.on_stage ?? []).length > 0 ? (
+        <div className="mt-6 border border-ink bg-paper p-4">
+          <p className="text-[0.65rem] font-extrabold tracking-[0.1em] text-ink uppercase">
+            On stage
+          </p>
+          <ul className="mt-2 space-y-2 text-sm">
+            {(letter.on_stage ?? []).map((e) => (
+              <li key={`${e.starts_at}|${e.title}|${e.place}`}>
+                <strong className="font-display">
+                  {sportsWhenLabel(e.starts_at, e.time_unknown)}
+                </strong>
+                {" — "}
+                {e.url ? (
+                  <a href={e.url} target="_blank" rel="noopener noreferrer">
+                    {e.title}
+                  </a>
+                ) : (
+                  e.title
+                )}
+                . {e.place}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div className="mt-6">
         <p className="text-[0.65rem] font-extrabold tracking-[0.1em] text-teal uppercase">
           Civic this week
