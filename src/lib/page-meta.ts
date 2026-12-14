@@ -36,6 +36,7 @@ export function publicTitleSegments() {
     tips: `Send a tip · ${place}`,
     search: "Search",
     alerts: `Alerts · ${place}`,
+    results: `Event results · ${place}`,
   } as const;
 }
 
@@ -62,6 +63,7 @@ export function publicMetaDescriptions() {
     tips: `Send a tip or correction to the ${mark} desk covering ${place}.`,
     search: `Search headlines, events, civic meetings, schools, and alerts on ${mark}.`,
     alerts: `Official crashes, outages, closures, and warnings in ${place} — fresh for three days on ${mark}.`,
+    results: `Results stories from recurring ${place} events — race finishes, festival tallies, and local classics on ${mark}.`,
   } as const;
 }
 

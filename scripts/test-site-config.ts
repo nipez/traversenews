@@ -363,6 +363,7 @@ setSite("traverse");
   assert(t.editions === "Daily editions · Traverse City", "TC editions title");
   assert(t.tips === "Send a tip · Traverse City", "TC tips title");
   assert(t.search === "Search", "TC search title stays short");
+  assert(t.results === "Event results · Traverse City", "TC results title");
   const aboutMeta = publicPageMeta(t.about);
   assert(aboutMeta.title === "About", "about metadata title segment");
   assert(

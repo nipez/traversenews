@@ -35,6 +35,10 @@ import {
   looksLikeLowValueListing,
   selectTonightEvents,
 } from "@/lib/events";
+import {
+  buildResultsSnapshotFromStories,
+  type PublicResultsSnapshot,
+} from "@/lib/event-results";
 import { getPublicOriginalByline } from "@/lib/originals";
 import type { SchoolClosingsState } from "@/lib/school-closings";
 import { clusterStories } from "@/lib/pull/cluster";
@@ -60,7 +64,7 @@ import {
   type SectionHeadersMap,
 } from "@/lib/section-headers";
 import { resolvePageCopy } from "@/lib/page-copy";
-import { getSiteId } from "@/lib/sites";
+import { getSiteId, siteOrigin } from "@/lib/sites";
 import type {
   AppData,
   AthleticsGame,
@@ -99,6 +103,8 @@ export const PUBLIC_KEYS = {
   editions: "public:editions:v1",
   emailArchive: "public:email-archive:v1",
   originals: "public:originals:v1",
+  /** Thin event-results hub cards (no bodies). */
+  results: "public:results:v1",
   /** Thin photo-header pointers for section pages (no image bytes). */
   sectionHeaders: "public:section-headers:v1",
   /** Desk-editable Events dek + About essay (thin text only). */
@@ -265,7 +271,11 @@ export type PublicOriginalCard = {
   image_caption: string | null;
   source_urls: string[];
   section: string | null;
+  event_result?: boolean;
+  event_name?: string | null;
 };
+
+export type { PublicResultsSnapshot };
 
 export type PublicOriginalsSnapshot = {
   v: 1;
@@ -616,7 +626,7 @@ export function buildOriginalsSnapshot(
     if (!slug || isBannedOriginalSlug(slug) || isKilledOriginalSlug(slug)) {
       continue;
     }
-    bySlug[slug] = {
+    const card: PublicOriginalCard = {
       id: story.id,
       slug,
       title: story.title,
@@ -631,8 +641,22 @@ export function buildOriginalsSnapshot(
       source_urls: story.source_urls ?? [],
       section: storySectionLabel(story, data.sources, data.beats),
     };
+    if (story.event_result && story.event_name?.trim()) {
+      card.event_result = true;
+      card.event_name = story.event_name.trim();
+    }
+    bySlug[slug] = card;
   }
   return { v: 1, captured_at: at.toISOString(), bySlug };
+}
+
+export function buildResultsSnapshot(
+  data: AppData,
+  at = new Date(),
+): PublicResultsSnapshot {
+  return buildResultsSnapshotFromStories(data.stories, at, {
+    origin: siteOrigin(),
+  });
 }
 
 export function buildSectionHeadersSnapshot(
@@ -671,6 +695,7 @@ export function buildAllPublicSnapshots(data: AppData, at = new Date()) {
     editions: buildEditionsSnapshot(data, at),
     emailArchive: buildEmailArchiveSnapshot(data, at),
     originals: buildOriginalsSnapshot(data, at),
+    results: buildResultsSnapshot(data, at),
     sectionHeaders: buildSectionHeadersSnapshot(data, at),
     pageCopy: buildPageCopySnapshot(data, at),
   };
@@ -704,6 +729,7 @@ function rememberAll(
   mem.set(PUBLIC_KEYS.editions, all.editions);
   mem.set(PUBLIC_KEYS.emailArchive, all.emailArchive);
   mem.set(PUBLIC_KEYS.originals, all.originals);
+  mem.set(PUBLIC_KEYS.results, all.results);
   mem.set(PUBLIC_KEYS.sectionHeaders, all.sectionHeaders);
   mem.set(PUBLIC_KEYS.pageCopy, all.pageCopy);
 }
@@ -735,6 +761,7 @@ export async function writeAllPublicSnapshots(data: AppData): Promise<void> {
       kv.put(PUBLIC_KEYS.editions, JSON.stringify(all.editions)),
       kv.put(PUBLIC_KEYS.emailArchive, JSON.stringify(all.emailArchive)),
       kv.put(PUBLIC_KEYS.originals, JSON.stringify(all.originals)),
+      kv.put(PUBLIC_KEYS.results, JSON.stringify(all.results)),
       kv.put(PUBLIC_KEYS.sectionHeaders, JSON.stringify(all.sectionHeaders)),
       kv.put(PUBLIC_KEYS.pageCopy, JSON.stringify(all.pageCopy)),
       kv.put(
@@ -877,6 +904,10 @@ export async function getEmailArchiveSnapshot(): Promise<PublicEmailArchiveSnaps
 
 export async function getOriginalsSnapshot(): Promise<PublicOriginalsSnapshot> {
   return readPublicSnapshot(PUBLIC_KEYS.originals, (a) => a.originals);
+}
+
+export async function getResultsSnapshot(): Promise<PublicResultsSnapshot> {
+  return readPublicSnapshot(PUBLIC_KEYS.results, (a) => a.results);
 }
 
 export async function getSectionHeadersSnapshot(): Promise<PublicSectionHeadersSnapshot> {

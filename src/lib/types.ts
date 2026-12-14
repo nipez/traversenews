@@ -71,6 +71,13 @@ export type Story = {
   section?: string | null;
   /** Permalinks shown on the public story as “From the local record”. */
   source_urls?: string[];
+  /**
+   * Staff original tagged as a recurring local event results story.
+   * Powers /results hub — thin index only, never a full archive scan on GET.
+   */
+  event_result?: boolean;
+  /** Recurring event label, e.g. "Iceman Cometh". Required when event_result. */
+  event_name?: string | null;
 };
 
 export type DraftStatus = "draft" | "published";
@@ -98,6 +105,10 @@ export type OriginalDraft = {
   created_at: string;
   updated_at: string;
   published_at: string | null;
+  /** Tag as a recurring event results story for /results. */
+  event_result?: boolean;
+  /** Recurring event label when event_result is set. */
+  event_name?: string | null;
 };
 
 export type EventItem = {

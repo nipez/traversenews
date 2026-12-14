@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicShell } from "@/components/PublicShell";
 import { CivicList } from "@/components/CivicList";
@@ -6,6 +7,7 @@ import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { TipsForm } from "@/components/TipsForm";
 import { TonightBlock } from "@/components/TonightBlock";
 import { formatStoryDateline } from "@/lib/dates";
+import { eventResultKey } from "@/lib/event-results";
 import {
   breadcrumbListJsonLd,
   newsArticleJsonLd,
@@ -69,6 +71,10 @@ export default async function StoryPage({ params }: Props) {
   const readMins = readTimeMinutes(story.body);
   const dateline = formatStoryDateline(story.published_at);
   const sourceLinks = sourceLinksFromUrls(story.source_urls);
+  const eventName = story.event_result
+    ? story.event_name?.trim() || null
+    : null;
+  const eventKey = eventName ? eventResultKey(eventName) : null;
 
   const captionParts = [story.image_caption, story.image_credit]
     .map((p) => p?.trim())
@@ -98,6 +104,12 @@ export default async function StoryPage({ params }: Props) {
             {dateline}
             {readMins ? ` · ${readMins} min read` : null}
           </p>
+          {eventName && eventKey ? (
+            <p className="story-results-link">
+              Results ·{" "}
+              <Link href={`/results#${eventKey}`}>{eventName}</Link>
+            </p>
+          ) : null}
         </header>
 
         <div className="story-layout">

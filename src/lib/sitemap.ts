@@ -30,6 +30,7 @@ const STATIC_PATHS = [
   "/sports",
   "/shows",
   "/alerts",
+  "/results",
   "/local",
   "/about",
   "/editions",

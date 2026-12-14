@@ -1,3 +1,4 @@
+import { eventResultFieldsFromDraft } from "@/lib/event-results";
 import { newId, slugify } from "@/lib/ids";
 import { siteWordmark } from "@/lib/sites";
 import type { ClusteredStory, OriginalDraft, Story } from "@/lib/types";
@@ -91,6 +92,8 @@ export function draftFromPulledCluster(input: {
     created_at: now,
     updated_at: now,
     published_at: null,
+    event_result: false,
+    event_name: null,
   };
 }
 
@@ -101,6 +104,7 @@ export function storyFromPublishedDraft(
 ): Story {
   const publishedAt = draft.published_at ?? new Date().toISOString();
   const imageUrl = draft.image_url?.trim() || null;
+  const eventFields = eventResultFieldsFromDraft(draft);
   return {
     id: draft.published_story_id ?? newId("story"),
     source_id: "src_tn",
@@ -118,6 +122,8 @@ export function storyFromPublishedDraft(
     slug,
     section: draft.section?.trim() || null,
     source_urls: draft.source_urls.map((u) => u.trim()).filter(Boolean),
+    event_result: eventFields.event_result,
+    event_name: eventFields.event_name,
   };
 }
 
