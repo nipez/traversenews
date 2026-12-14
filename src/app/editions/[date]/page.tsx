@@ -9,8 +9,12 @@ import {
   formatEditionLabel,
   isValidEditionDate,
 } from "@/lib/editions";
+import { isLinkableOriginalSlug } from "@/lib/data/scrub";
 import { publicPageMeta } from "@/lib/page-meta";
-import { getEditionsSnapshot } from "@/lib/public-snapshots";
+import {
+  getEditionsSnapshot,
+  getOriginalsSnapshot,
+} from "@/lib/public-snapshots";
 import type { ClusteredStory, EventItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +32,10 @@ export async function generateMetadata({ params }: Props) {
 export default async function EditionPage({ params }: Props) {
   const { date } = await params;
   if (!isValidEditionDate(date)) notFound();
-  const snap = await getEditionsSnapshot();
+  const [snap, originals] = await Promise.all([
+    getEditionsSnapshot(),
+    getOriginalsSnapshot(),
+  ]);
   const edition = snap.editions.find((e) => e.date === date);
   if (!edition) notFound();
 
@@ -50,6 +57,11 @@ export default async function EditionPage({ params }: Props) {
         body: null,
       } satisfies ClusteredStory)
     : null;
+
+  // Archive leads may still name unpublished / killed originals — plain text.
+  const leadLinkable = Boolean(
+    lead?.slug && isLinkableOriginalSlug(lead.slug, originals.bySlug),
+  );
 
   const around: ClusteredStory[] = edition.around.map((card, i) => ({
     id: `edition-around-${date}-${i}`,
@@ -113,7 +125,7 @@ export default async function EditionPage({ params }: Props) {
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
-          {lead ? <LeadStory lead={lead} /> : null}
+          {lead ? <LeadStory lead={lead} linkable={leadLinkable} /> : null}
           <hr className="rule" />
           <AroundTheBay items={around} />
         </div>

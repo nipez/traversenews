@@ -394,6 +394,50 @@ export function isKilledOriginalSlug(slug: string | null | undefined): boolean {
   return Boolean(slug && KILLED_ORIGINAL_SLUGS.has(slug));
 }
 
+/**
+ * Extract `/story/{slug}` from a relative path or absolute public URL.
+ * Returns null for external / non-story hrefs.
+ */
+export function storySlugFromHref(
+  href: string | null | undefined,
+): string | null {
+  if (!href) return null;
+  const trimmed = href.trim();
+  if (!trimmed) return null;
+  try {
+    const path = trimmed.startsWith("/")
+      ? trimmed.split(/[?#]/, 1)[0]
+      : new URL(trimmed).pathname;
+    const match = path.match(/^\/story\/([^/]+)\/?$/);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether an archive headline may link to an original. Uses the cached
+ * originals snapshot (`bySlug`) — one cheap lookup, no store scan.
+ * External / non-story hrefs stay linkable; unpublished + killed stay plain text.
+ */
+export function isLinkableOriginalHref(
+  href: string | null | undefined,
+  publishedBySlug: Record<string, unknown>,
+): boolean {
+  const slug = storySlugFromHref(href);
+  if (!slug) return Boolean(href?.trim());
+  return isLinkableOriginalSlug(slug, publishedBySlug);
+}
+
+export function isLinkableOriginalSlug(
+  slug: string | null | undefined,
+  publishedBySlug: Record<string, unknown>,
+): boolean {
+  if (!slug) return false;
+  if (isKilledOriginalSlug(slug) || isBannedOriginalSlug(slug)) return false;
+  return Object.prototype.hasOwnProperty.call(publishedBySlug, slug);
+}
+
 export function keepRealOriginals(stories: Story[]): Story[] {
   return stories.filter((s) => s.is_original && !isInventedStory(s));
 }

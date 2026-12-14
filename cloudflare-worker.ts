@@ -39,6 +39,20 @@ export default {
       url.port = "";
       return Response.redirect(url.toString(), 308);
     }
+
+    // Cheap permanent redirects before OpenNext (GSC 404s / republished).
+    // Preserve query string via URL object. Keep in sync with next.config.ts.
+    const permanentRedirects: Record<string, string> = {
+      "/unsubscribe": "/email/unsubscribe",
+      "/story/south-airport-sewer-main-break":
+        "/story/south-airport-westbound-reopens",
+    };
+    const redirectTo = permanentRedirects[url.pathname];
+    if (redirectTo) {
+      url.pathname = redirectTo;
+      return Response.redirect(url.toString(), 301);
+    }
+
     // stub worker.js types fetch() with 0 args during next build
     return (handler.fetch as (
       request: Request,
