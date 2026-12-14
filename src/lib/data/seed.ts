@@ -921,6 +921,7 @@ export function createTraverseSeedData(): AppData {
     athletics: [],
     schools: [],
     shows: [],
+    school_closings: null,
     subscribers: [],
     unsubscribed: [],
     tips: [],

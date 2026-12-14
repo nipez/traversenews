@@ -36,6 +36,7 @@ import {
   selectTonightEvents,
 } from "@/lib/events";
 import { getPublicOriginalByline } from "@/lib/originals";
+import type { SchoolClosingsState } from "@/lib/school-closings";
 import { clusterStories } from "@/lib/pull/cluster";
 import {
   groupSchoolDaysByDistrict,
@@ -166,6 +167,11 @@ export type PublicSchoolsSnapshot = {
       items: SchoolCalendarItem[];
     }>;
   }>;
+  /**
+   * Desk closings row as stored (may be a prior Detroit day).
+   * Page filters with schoolClosingsForDisplay — never show stale as live.
+   */
+  closings: SchoolClosingsState | null;
 };
 
 export type PublicEventsSnapshot = {
@@ -451,7 +457,11 @@ export function buildSchoolsSnapshot(
       months: block.months,
     };
   });
-  return { v: 1, captured_at: at.toISOString(), districts };
+  const closings =
+    data.school_closings && data.school_closings.v === 1
+      ? data.school_closings
+      : null;
+  return { v: 1, captured_at: at.toISOString(), districts, closings };
 }
 
 export function buildEventsSnapshot(

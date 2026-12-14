@@ -19,6 +19,10 @@ import {
   upsertEmailEdition,
 } from "@/lib/email-editions";
 import { sanitizeStoredAthletics } from "@/lib/athletics";
+import {
+  normalizeSchoolClosingsInput,
+  type SchoolClosingsState,
+} from "@/lib/school-closings";
 import { sanitizeStoredSchools } from "@/lib/schools";
 import { sanitizeStoredShows } from "@/lib/shows";
 import { dedupeEvents, sanitizeStoredEvents } from "@/lib/events";
@@ -177,6 +181,14 @@ function normalizeAppData(data: AppData): { data: AppData; scrubbed: boolean } {
   }
   if (!data.page_copy || typeof data.page_copy !== "object") {
     data.page_copy = emptyPageCopy();
+  }
+  if (
+    data.school_closings != null &&
+    (typeof data.school_closings !== "object" ||
+      Array.isArray(data.school_closings) ||
+      data.school_closings.v !== 1)
+  ) {
+    data.school_closings = null;
   }
 
   let catalogChanged = false;
@@ -797,6 +809,21 @@ export async function setPageCopy(
   data.page_copy = normalizePageCopyInput(input, data.page_copy);
   await saveStore(data);
   return data;
+}
+
+/**
+ * Desk: replace today’s school closings list (or clear to “checked, none”).
+ * Always stamps Detroit date + checked_at so stale rows never linger as live.
+ */
+export async function setSchoolClosings(
+  input: unknown,
+  at = new Date(),
+): Promise<SchoolClosingsState> {
+  const data = await loadStore();
+  const next = normalizeSchoolClosingsInput(input, at);
+  data.school_closings = next;
+  await saveStore(data);
+  return next;
 }
 
 export async function listEditions(): Promise<EditionSnapshot[]> {
