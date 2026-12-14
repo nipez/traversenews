@@ -12,6 +12,8 @@ export function OriginalDraftEditor({ draft }: { draft: OriginalDraft }) {
   const [dek, setDek] = useState(draft.dek);
   const [body, setBody] = useState(draft.body);
   const [section, setSection] = useState(draft.section ?? "");
+  const [eventResult, setEventResult] = useState(Boolean(draft.event_result));
+  const [eventName, setEventName] = useState(draft.event_name ?? "");
   const [byline, setByline] = useState(draft.byline);
   const [imageUrl, setImageUrl] = useState(draft.image_url ?? "");
   const [imageCaption, setImageCaption] = useState(draft.image_caption ?? "");
@@ -31,6 +33,8 @@ export function OriginalDraftEditor({ draft }: { draft: OriginalDraft }) {
       dek,
       body,
       section: section.trim() || null,
+      event_result: eventResult,
+      event_name: eventResult ? eventName.trim() || null : null,
       byline,
       image_url: photo,
       image_caption: photo ? imageCaption.trim() || null : null,
@@ -284,6 +288,38 @@ export function OriginalDraftEditor({ draft }: { draft: OriginalDraft }) {
             placeholder="e.g. Schools"
           />
         </label>
+
+        <div className="border border-rule bg-white/70 p-4 space-y-3">
+          <label className="flex items-start gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={eventResult}
+              onChange={(e) => setEventResult(e.target.checked)}
+            />
+            <span>
+              <span className="font-semibold">Event results story</span>
+              <span className="block text-muted">
+                Lists on <a href="/results" className="text-teal">/results</a>{" "}
+                by recurring event (Iceman, festival finishes, etc.).
+              </span>
+            </span>
+          </label>
+          <label className="block">
+            <span className="text-[0.68rem] font-bold tracking-[0.08em] text-muted-2 uppercase">
+              Event name
+            </span>
+            <input
+              className="input mt-1"
+              value={eventName}
+              onChange={(e) => setEventName(e.target.value)}
+              placeholder="e.g. Iceman Cometh"
+              disabled={!eventResult}
+              required={eventResult}
+            />
+          </label>
+        </div>
+
         <label className="block">
           <span className="text-[0.68rem] font-bold tracking-[0.08em] text-muted-2 uppercase">
             Byline

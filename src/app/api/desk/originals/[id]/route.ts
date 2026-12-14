@@ -53,6 +53,14 @@ export async function PUT(request: Request, ctx: Ctx) {
         ? body.image_caption
         : existing.image_caption ?? null,
     source_urls: urls,
+    event_result:
+      body.event_result !== undefined
+        ? Boolean(body.event_result)
+        : existing.event_result,
+    event_name:
+      body.event_name !== undefined
+        ? body.event_name
+        : existing.event_name ?? null,
     // status changes only via publish/unpublish
     status: existing.status,
   };

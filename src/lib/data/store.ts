@@ -23,6 +23,7 @@ import {
   normalizeSchoolClosingsInput,
   type SchoolClosingsState,
 } from "@/lib/school-closings";
+import { eventResultFieldsFromDraft } from "@/lib/event-results";
 import { sanitizeStoredSchools } from "@/lib/schools";
 import { sanitizeStoredShows } from "@/lib/shows";
 import { dedupeEvents, sanitizeStoredEvents } from "@/lib/events";
@@ -1427,6 +1428,7 @@ export async function getDraft(id: string): Promise<OriginalDraft | undefined> {
 export async function upsertDraft(draft: OriginalDraft): Promise<OriginalDraft> {
   const data = await loadStore();
   const imageUrl = draft.image_url?.trim() || null;
+  const eventFields = eventResultFieldsFromDraft(draft);
   const next: OriginalDraft = {
     ...draft,
     title: draft.title.trim(),
@@ -1438,6 +1440,8 @@ export async function upsertDraft(draft: OriginalDraft): Promise<OriginalDraft> 
     image_credit: imageUrl ? draft.image_credit?.trim() || null : null,
     image_caption: imageUrl ? draft.image_caption?.trim() || null : null,
     source_urls: draft.source_urls.map((u) => u.trim()).filter(Boolean),
+    event_result: eventFields.event_result,
+    event_name: eventFields.event_name,
     updated_at: new Date().toISOString(),
   };
 

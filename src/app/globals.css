@@ -3074,6 +3074,115 @@ a:hover {
   color: #1c1712;
 }
 
+.story-results-link {
+  margin: 0.65rem 0 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7a7060;
+}
+
+.story-results-link a {
+  color: #2a6f6c;
+  text-decoration: none;
+}
+
+.story-results-link a:hover {
+  text-decoration: underline;
+}
+
+/* ——— Event results hub ——— */
+.results-main {
+  max-width: none;
+}
+
+.results-empty {
+  margin: 0;
+  padding: 1rem 0;
+  border-top: 2px solid #1c1712;
+  font-family: var(--font-source-serif), Georgia, serif;
+  color: #7a7060;
+}
+
+.results-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.results-group-kicker {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7a7060;
+}
+
+.results-group-hed {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #1c1712;
+}
+
+.results-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+}
+
+.results-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #c8ba9a;
+}
+
+.results-when {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2a6f6c;
+}
+
+.results-title {
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1c1712;
+  text-decoration: none;
+}
+
+.results-title:hover {
+  color: #2a6f6c;
+}
+
+.results-dek {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #52493c;
+}
+
+@media (max-width: 640px) {
+  .results-row {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}
+
 .story-layout {
   display: grid;
   gap: 2.5rem;
