@@ -945,6 +945,7 @@ export function createAnnArborSeedData(): AppData {
     athletics: [],
     schools: [],
     shows: [],
+    school_closings: null,
     subscribers: [],
     unsubscribed: [],
     tips: [],

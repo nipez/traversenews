@@ -1,7 +1,19 @@
 import { DeskRail } from "@/components/DeskRail";
+import { JsonLd } from "@/components/JsonLd";
 import { PublicShell } from "@/components/PublicShell";
-import { SectionHero } from "@/components/SectionHero";
+import { SchoolClosingsPanel } from "@/components/SchoolClosingsPanel";
+import { SchoolsBreaksStrip } from "@/components/SchoolsBreaksStrip";
 import { SchoolsDistrictToggle } from "@/components/SchoolsDistrictToggle";
+import {
+  buildSchoolsFaqItems,
+  SchoolsFaq,
+} from "@/components/SchoolsFaq";
+import { SectionHero } from "@/components/SectionHero";
+import { formatShortDate } from "@/lib/dates";
+import {
+  breadcrumbListJsonLd,
+  faqPageJsonLd,
+} from "@/lib/json-ld";
 import {
   publicMetaDescriptions,
   publicPageMeta,
@@ -11,6 +23,12 @@ import {
   getSchoolsSnapshot,
   getSectionHeadersSnapshot,
 } from "@/lib/public-snapshots";
+import {
+  schoolClosingStatusLabel,
+  schoolClosingsForDisplay,
+  selectSchoolBreakHighlights,
+} from "@/lib/school-closings";
+import { getSite } from "@/lib/sites";
 
 export const dynamic = "force-dynamic";
 
@@ -24,18 +42,80 @@ export function generateMetadata() {
 export default async function SchoolsPage() {
   const snap = await getSchoolsSnapshot();
   const headers = await getSectionHeadersSnapshot();
+  const site = getSite();
+  const closingsState = snap.closings ?? null;
+  const { today, closings } = schoolClosingsForDisplay(closingsState);
+  const active = today ? (closings?.entries ?? []) : [];
+  const hasLiveClosings = active.length > 0;
+  const closingSummary = hasLiveClosings
+    ? active
+        .map(
+          (e) =>
+            `${e.district} (${schoolClosingStatusLabel(e.status)}${
+              e.note ? ` — ${e.note}` : ""
+            })`,
+        )
+        .join("; ")
+    : null;
+
+  const flat = snap.districts.flatMap((d) =>
+    d.months.flatMap((m) =>
+      m.items.map((item) => ({
+        title: item.title,
+        starts_at: item.starts_at,
+        district: item.district || d.district,
+      })),
+    ),
+  );
+  const springHits = selectSchoolBreakHighlights(flat, 20).filter((i) =>
+    i.title.toLowerCase().includes("spring break"),
+  );
+  const springBreakHint =
+    springHits.length > 0
+      ? springHits
+          .map(
+            (i) =>
+              `${i.district}: ${i.title} (${formatShortDate(i.starts_at)})`,
+          )
+          .join(". ") + "."
+      : null;
+
+  const faqs = buildSchoolsFaqItems({
+    place: site.place,
+    hasLiveClosings,
+    closingSummary,
+    springBreakHint,
+  });
 
   return (
     <PublicShell active="/schools" header="compact">
+      <JsonLd
+        data={breadcrumbListJsonLd([
+          { name: "Today", path: "/" },
+          { name: "Schools", path: "/schools" },
+        ])}
+      />
+      <JsonLd data={faqPageJsonLd(faqs)} />
       <SectionHero
         kicker="Parents"
         title="Schools"
         header={headers.headers.schools}
-        dek="Important dates by district — half days, no-school, orientation, conferences, spring break, first and last day."
+        dek="Closings and snow days for today, plus Important dates by district — half days, no-school, conferences, spring break, first and last day."
       />
       <div className="about-layout schools-layout">
         <div className="about-essay schools-main">
+          <SchoolClosingsPanel
+            state={closingsState}
+            place={site.place}
+          />
+          <SchoolsBreaksStrip districts={snap.districts} />
+          <h2 className="schools-calendar-hed">District calendars</h2>
+          <p className="schools-calendar-dek">
+            Official Important dates only. Full calendars link out — we do not
+            host PDFs.
+          </p>
           <SchoolsDistrictToggle districts={snap.districts} />
+          <SchoolsFaq items={faqs} />
         </div>
 
         <DeskRail active="/schools" />

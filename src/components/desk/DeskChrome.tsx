@@ -21,6 +21,7 @@ export async function DeskChrome({
     | "alerts"
     | "tips"
     | "events"
+    | "schools"
     | "queue"
     | "originals"
     | "email"
@@ -63,6 +64,7 @@ export async function DeskChrome({
     { id: "tips", href: "/desk/tips", label: "Tips" },
     { id: "queue", href: "/desk/queue", label: "Queue" },
     { id: "events", href: "/desk/events", label: "Events" },
+    { id: "schools", href: "/desk/schools", label: "School closings" },
     { id: "editions", href: "/desk/editions", label: "Editions" },
     { id: "headers", href: "/desk/headers", label: "Home & headers" },
   ] as const;

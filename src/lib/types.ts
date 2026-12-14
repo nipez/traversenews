@@ -1,3 +1,4 @@
+import type { SchoolClosingsState } from "@/lib/school-closings";
 import type { SourceLane } from "@/lib/sites/types";
 
 export type { SourceLane };
@@ -422,6 +423,11 @@ export type AppData = {
    * Tonight / What's on / civic.
    */
   shows: ShowListing[];
+  /**
+   * Today’s school closings / delays (Desk-editable). Stale Detroit dates
+   * are never shown on /schools. Missing on older KV blobs.
+   */
+  school_closings?: SchoolClosingsState | null;
   /** Active morning-letter list. resolveLetterRecipients reads only this. */
   subscribers: Subscriber[];
   /**

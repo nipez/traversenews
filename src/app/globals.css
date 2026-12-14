@@ -3289,6 +3289,154 @@ a:hover {
   max-width: none;
 }
 
+.schools-closings,
+.schools-breaks {
+  margin: 0 0 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #1c1712;
+}
+
+.schools-closings-kicker {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2a6f6c;
+}
+
+.schools-closings-hed,
+.schools-breaks-hed,
+.schools-calendar-hed,
+.schools-faq-hed {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #1c1712;
+}
+
+.schools-closings-dek,
+.schools-breaks-dek,
+.schools-calendar-dek {
+  margin: 0.4rem 0 0;
+  max-width: 36rem;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: #52493c;
+}
+
+.schools-closings-none {
+  margin: 1rem 0 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.05rem;
+  color: #1c1712;
+}
+
+.schools-closings-list,
+.schools-breaks-list,
+.schools-faq-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.schools-closings-row,
+.schools-breaks-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.2fr);
+  gap: 0.55rem 0.85rem;
+  align-items: baseline;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid #c8ba9a;
+  font-family: var(--font-source-serif), Georgia, serif;
+}
+
+.schools-closings-district,
+.schools-breaks-title {
+  font-weight: 600;
+  color: #1c1712;
+}
+
+.schools-closings-status {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a3a12;
+}
+
+.schools-closings-status-delay,
+.schools-closings-status-early_dismissal {
+  color: #2a6f6c;
+}
+
+.schools-closings-note,
+.schools-breaks-district,
+.schools-closings-meta {
+  font-size: 0.9rem;
+  color: #7a7060;
+}
+
+.schools-closings-meta {
+  margin: 0.75rem 0 0;
+}
+
+.schools-breaks-when {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2a6f6c;
+}
+
+.schools-calendar-hed {
+  margin-top: 0.5rem;
+}
+
+.schools-faq {
+  margin-top: 2.75rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid #1c1712;
+}
+
+.schools-faq-item {
+  margin: 1.15rem 0 0;
+}
+
+.schools-faq-q {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1c1712;
+}
+
+.schools-faq-a {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: #52493c;
+}
+
+@media (max-width: 640px) {
+  .schools-closings-row,
+  .schools-breaks-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .schools-closings-note,
+  .schools-breaks-district {
+    grid-column: 1 / -1;
+  }
+}
+
 .schools-hero {
   margin-bottom: 2rem;
 }

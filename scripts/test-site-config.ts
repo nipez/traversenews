@@ -350,7 +350,10 @@ setSite("traverse");
   assert(t.home.length <= 60, "TC home title under ~60 chars");
   assert(t.events === "Events in Traverse City", "TC events title");
   assert(t.sports === "Prep sports in Traverse City", "TC sports title");
-  assert(t.schools === "Schools in Traverse City", "TC schools title");
+  assert(
+    t.schools === "Traverse City School Closings, Snow Days and Calendar",
+    "TC schools title",
+  );
   assert(t.civic === "Civic calendar · Traverse City", "TC civic title");
   assert(t.shows === "Movies & theatre · Traverse City", "TC shows title");
   assert(t.local === "Useful local · Traverse City", "TC local title");

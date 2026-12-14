@@ -146,3 +146,24 @@ export function breadcrumbListJsonLd(
     }),
   };
 }
+
+/**
+ * FAQPage for SEO answer boxes. Answers must be editorial copy already on
+ * the page — never invent facts (closings, break dates) here.
+ */
+export function faqPageJsonLd(
+  faqs: Array<{ question: string; answer: string }>,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  };
+}
