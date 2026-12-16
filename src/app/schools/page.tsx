@@ -67,12 +67,18 @@ export default async function SchoolsPage() {
       })),
     ),
   );
+  // TCAPS labels spring as "Spring Recess"; GTACS uses "spring break".
+  // Prefer TCAPS rows for the TCAPS FAQ question — never answer with
+  // another district's dates when TCAPS is on the calendar.
   const springHits = selectSchoolBreakHighlights(flat, 20).filter((i) =>
-    i.title.toLowerCase().includes("spring break"),
+    /spring\s*(break|recess)/i.test(i.title),
   );
+  const tcapsSpring = springHits.filter((i) => i.district === "TCAPS");
+  const preferredSpring =
+    tcapsSpring.length > 0 ? tcapsSpring : springHits;
   const springBreakHint =
-    springHits.length > 0
-      ? springHits
+    preferredSpring.length > 0
+      ? preferredSpring
           .map(
             (i) =>
               `${i.district}: ${i.title} (${formatShortDate(i.starts_at)})`,

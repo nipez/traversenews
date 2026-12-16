@@ -3,8 +3,10 @@
  * read as 1–3 well-known KV keys on visitor GETs.
  *
  * Never uses kv.list. Never walks the full store on a public request
- * when the snapshot is warm. Missing snapshot → load store once,
- * rebuild all snapshots, return (no N+1).
+ * when the snapshot is warm. Most keys: missing snapshot → load store
+ * once, rebuild all snapshots, return (no N+1). `/results` is special:
+ * a cold `public:results:v1` heals from thin `public:originals:v1` (or
+ * empty) and never loads `app_data` on the visitor GET.
  */
 
 import {
@@ -36,7 +38,9 @@ import {
   selectTonightEvents,
 } from "@/lib/events";
 import {
+  buildResultsSnapshotFromOriginalCards,
   buildResultsSnapshotFromStories,
+  emptyResultsSnapshot,
   type PublicResultsSnapshot,
 } from "@/lib/event-results";
 import { getPublicOriginalByline } from "@/lib/originals";
@@ -906,8 +910,46 @@ export async function getOriginalsSnapshot(): Promise<PublicOriginalsSnapshot> {
   return readPublicSnapshot(PUBLIC_KEYS.originals, (a) => a.originals);
 }
 
+/**
+ * Thin /results hub. Never cold-rebuilds via loadStore + writeAll —
+ * that path 1102'd when `public:results:v1` was missing after #145 while
+ * pull/Desk save already could not finish a full snapshot write.
+ */
 export async function getResultsSnapshot(): Promise<PublicResultsSnapshot> {
-  return readPublicSnapshot(PUBLIC_KEYS.results, (a) => a.results);
+  const key = PUBLIC_KEYS.results;
+  const fromMem = memSnapshots().get(key);
+  if (fromMem !== undefined) return fromMem as PublicResultsSnapshot;
+
+  const cached = await readJsonKey<PublicResultsSnapshot>(key);
+  if (cached) {
+    memSnapshots().set(key, cached);
+    return cached;
+  }
+
+  // Heal from thin originals (one KV get) — never app_data.
+  // Do not call getOriginalsSnapshot()/readPublicSnapshot here: those
+  // still cold-rebuild the whole store on miss.
+  const originals = await readJsonKey<PublicOriginalsSnapshot>(
+    PUBLIC_KEYS.originals,
+  );
+  const at = new Date();
+  const healed = originals
+    ? buildResultsSnapshotFromOriginalCards(
+        Object.values(originals.bySlug),
+        at,
+      )
+    : emptyResultsSnapshot(at);
+
+  memSnapshots().set(key, healed);
+  const kv = await getTraverseDataKv();
+  if (kv) {
+    try {
+      await kv.put(key, JSON.stringify(healed));
+    } catch {
+      // Best-effort warm; page still returns 200 with healed/empty.
+    }
+  }
+  return healed;
 }
 
 export async function getSectionHeadersSnapshot(): Promise<PublicSectionHeadersSnapshot> {

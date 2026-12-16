@@ -141,3 +141,56 @@ export function buildResultsSnapshotFromStories(
     groups: groupEventResultCards(list),
   };
 }
+
+/** Empty thin results hub — safe public fallback (never invents stories). */
+export function emptyResultsSnapshot(at = new Date()): PublicResultsSnapshot {
+  return {
+    v: 1,
+    captured_at: at.toISOString(),
+    stories: [],
+    groups: [],
+  };
+}
+
+/**
+ * Build results from thin public originals cards (no story bodies, no
+ * app_data). Used to heal a cold `public:results:v1` on GET without a
+ * full-store rebuild.
+ */
+export function buildResultsSnapshotFromOriginalCards(
+  cards: Array<{
+    slug: string;
+    title: string;
+    dek: string;
+    url: string;
+    published_at: string;
+    event_result?: boolean;
+    event_name?: string | null;
+  }>,
+  at = new Date(),
+): PublicResultsSnapshot {
+  const list: EventResultCard[] = [];
+  for (const card of cards) {
+    if (!card.event_result) continue;
+    const event_name = normalizeEventName(card.event_name);
+    if (!event_name) continue;
+    const slug = card.slug?.trim();
+    if (!slug) continue;
+    list.push({
+      slug,
+      title: card.title,
+      dek: card.dek,
+      url: card.url,
+      published_at: card.published_at,
+      event_name,
+      event_key: eventResultKey(event_name),
+    });
+  }
+  list.sort((a, b) => b.published_at.localeCompare(a.published_at));
+  return {
+    v: 1,
+    captured_at: at.toISOString(),
+    stories: list,
+    groups: groupEventResultCards(list),
+  };
+}

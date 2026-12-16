@@ -109,6 +109,60 @@ setSite("traverse");
 }
 
 {
+  // TCAPS uses "Spring Recess"; GTACS uses "spring break" — both must
+  // match, and FAQ hint prefers TCAPS when present.
+  const flat = [
+    {
+      title: "spring break begins after a full day of school",
+      starts_at: "2027-03-25T12:00:00.000Z",
+      district: "GTACS",
+    },
+    {
+      title: "No school (spring break / Easter break)",
+      starts_at: "2027-03-26T12:00:00.000Z",
+      district: "GTACS",
+    },
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-29T12:00:00.000Z",
+      district: "TCAPS",
+    },
+  ];
+  const highlights = selectSchoolBreakHighlights(flat, 20);
+  assert.ok(
+    highlights.some((i) => /spring recess/i.test(i.title)),
+    "Spring Recess must match break highlights",
+  );
+  const springHits = highlights.filter((i) =>
+    /spring\s*(break|recess)/i.test(i.title),
+  );
+  const tcapsSpring = springHits.filter((i) => i.district === "TCAPS");
+  assert.equal(tcapsSpring.length, 1);
+  assert.match(tcapsSpring[0].title, /Spring Recess/i);
+
+  const preferred =
+    tcapsSpring.length > 0 ? tcapsSpring : springHits;
+  const hint =
+    preferred
+      .map((i) => `${i.district}: ${i.title}`)
+      .join(". ") + ".";
+  assert.match(hint, /TCAPS/);
+  assert.doesNotMatch(hint, /GTACS/);
+
+  const faqs = buildSchoolsFaqItems({
+    place: "Traverse City",
+    hasLiveClosings: false,
+    closingSummary: null,
+    springBreakHint: hint,
+  });
+  const springFaq = faqs.find((f) => /TCAPS spring break/i.test(f.question));
+  assert.ok(springFaq);
+  assert.match(springFaq!.answer, /TCAPS/);
+  assert.match(springFaq!.answer, /Spring Recess/i);
+  assert.doesNotMatch(springFaq!.answer, /GTACS/);
+}
+
+{
   const faqs = buildSchoolsFaqItems({
     place: "Traverse City",
     hasLiveClosings: false,
