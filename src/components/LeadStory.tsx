@@ -23,7 +23,14 @@ function leadCaption(lead: Lead): string | null {
 }
 
 /** Homepage original lead — published traverse.news originals only. Skip if none. */
-export function LeadStory({ lead }: { lead: Lead }) {
+export function LeadStory({
+  lead,
+  linkable = true,
+}: {
+  lead: Lead;
+  /** When false (unpublished / killed archive lead), render plain text. */
+  linkable?: boolean;
+}) {
   if (!lead.is_original) return null;
 
   const href = lead.slug ? `/story/${lead.slug}` : lead.url;
@@ -32,7 +39,7 @@ export function LeadStory({ lead }: { lead: Lead }) {
   return (
     <article className="lead-original anim-rise">
       <h1 className="lead-hed">
-        <Link href={href}>{lead.title}</Link>
+        {linkable ? <Link href={href}>{lead.title}</Link> : lead.title}
       </h1>
       {lead.dek ? <p className="lead-dek">{lead.dek}</p> : null}
       <p className="lead-byline">{formatShortDate(lead.published_at)}</p>

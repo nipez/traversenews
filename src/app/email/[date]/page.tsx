@@ -7,7 +7,10 @@ import {
   isValidEmailEditionDate,
 } from "@/lib/email-editions";
 import { publicPageMeta } from "@/lib/page-meta";
-import { getEmailArchiveSnapshot } from "@/lib/public-snapshots";
+import {
+  getEmailArchiveSnapshot,
+  getOriginalsSnapshot,
+} from "@/lib/public-snapshots";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +30,10 @@ export default async function EmailEditionPage({ params }: Props) {
   const { date } = await params;
   if (!isValidEmailEditionDate(date)) notFound();
 
-  const snap = await getEmailArchiveSnapshot();
+  const [snap, originals] = await Promise.all([
+    getEmailArchiveSnapshot(),
+    getOriginalsSnapshot(),
+  ]);
   const letter = snap.letters.find((l) => l.date === date);
   if (!letter) {
     return (
@@ -62,7 +68,11 @@ export default async function EmailEditionPage({ params }: Props) {
           </Link>
         </div>
         <div className="mt-4">
-          <MorningLetter letter={letter} mode="archive" />
+          <MorningLetter
+            letter={letter}
+            mode="archive"
+            publishedOriginalBySlug={originals.bySlug}
+          />
         </div>
       </div>
     </PublicShell>

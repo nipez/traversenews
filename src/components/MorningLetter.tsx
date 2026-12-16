@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatCivicDate, formatEventWhenParts, emailDateLabel } from "@/lib/dates";
+import { isLinkableOriginalHref } from "@/lib/data/scrub";
 import type { EmailEditionSnapshot } from "@/lib/types";
 import { canonicalPublicUrl } from "@/lib/email-letter";
 import { getSite, siteWordmark } from "@/lib/sites";
@@ -46,19 +47,34 @@ function sportsWhenLabel(
 /**
  * Cream morning letter body — live preview or frozen archive day.
  * Sending is never wired from here.
+ *
+ * Pass `publishedOriginalBySlug` (from getOriginalsSnapshot().bySlug) on
+ * archive pages so unpublished / killed /story/ leads render as plain text.
  */
 export function MorningLetter({
   letter,
   mode,
+  publishedOriginalBySlug,
 }: {
   letter: EmailEditionSnapshot;
   mode: "preview" | "archive";
+  /** Cached originals index — omit on live preview (current mix only). */
+  publishedOriginalBySlug?: Record<string, unknown>;
 }) {
   const dateObj = (() => {
     const [y, m, d] = letter.date.split("-").map(Number);
     if (!y || !m || !d) return new Date(letter.captured_at);
     return new Date(Date.UTC(y, m - 1, d, 17, 0, 0));
   })();
+
+  const linkOk = (href: string | null | undefined): boolean => {
+    if (!publishedOriginalBySlug) return Boolean(href?.trim());
+    return isLinkableOriginalHref(href, publishedOriginalBySlug);
+  };
+
+  const leadHref = letter.lead
+    ? canonicalPublicUrl(letter.lead.url)
+    : null;
 
   return (
     <div className="morning-letter border border-ink bg-paper p-5 md:p-8">
@@ -94,8 +110,8 @@ export function MorningLetter({
             <p className="lead-kicker">The one to read</p>
           </div>
           <h2 className="mt-2 font-display text-2xl leading-snug font-black tracking-tight">
-            {canonicalPublicUrl(letter.lead.url) ? (
-              <a href={canonicalPublicUrl(letter.lead.url)!}>{letter.lead.title}</a>
+            {leadHref && linkOk(leadHref) ? (
+              <a href={leadHref}>{letter.lead.title}</a>
             ) : (
               letter.lead.title
             )}
@@ -120,7 +136,11 @@ export function MorningLetter({
         {letter.around.map((item) => (
           <li key={`${item.url}|${item.title}`} className="border-t border-rule py-4">
             <h3 className="font-serif text-lg leading-snug font-semibold">
-              <a href={item.url}>{item.title}</a>
+              {linkOk(item.url) ? (
+                <a href={item.url}>{item.title}</a>
+              ) : (
+                item.title
+              )}
             </h3>
             {item.dek ? (
               <p className="mt-1 text-sm text-muted-2">{item.dek}</p>
@@ -273,7 +293,7 @@ export function MorningLetter({
         </p>
         <p className="mt-2 text-xs">
           {getSite().place}, {getSite().placeState} ·{" "}
-          <Link href="/unsubscribe" className="font-bold text-teal">
+          <Link href="/email/unsubscribe" className="font-bold text-teal">
             Unsubscribe
           </Link>{" "}
           · Weekdays and Saturdays
