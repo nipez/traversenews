@@ -5,7 +5,9 @@
 import assert from "node:assert/strict";
 import {
   buildEventResultCards,
+  buildResultsSnapshotFromOriginalCards,
   buildResultsSnapshotFromStories,
+  emptyResultsSnapshot,
   eventResultKey,
   groupEventResultCards,
   isEventResultStory,
@@ -105,6 +107,46 @@ setSite("traverse");
   assert.equal(snap.stories.length, 2);
   // Bodies must never land in the thin results snapshot.
   assert.ok(!JSON.stringify(snap).includes("Results paragraph"));
+}
+
+{
+  // Cold /results heal path: build from thin originals cards only.
+  const fromOriginals = buildResultsSnapshotFromOriginalCards([
+    {
+      slug: "iceman-2026",
+      title: "Iceman 2026: local finishers",
+      dek: "A short results dek.",
+      url: "https://traverse.news/story/iceman-2026",
+      published_at: "2026-11-08T15:00:00.000Z",
+      event_result: true,
+      event_name: "Iceman Cometh",
+    },
+    {
+      slug: "plain-original",
+      title: "Not a results story",
+      dek: "Skip me.",
+      url: "https://traverse.news/story/plain-original",
+      published_at: "2026-11-01T15:00:00.000Z",
+    },
+    {
+      slug: "missing-name",
+      title: "Flagged without name",
+      dek: "Skip.",
+      url: "https://traverse.news/story/missing-name",
+      published_at: "2026-11-02T15:00:00.000Z",
+      event_result: true,
+      event_name: null,
+    },
+  ]);
+  assert.equal(fromOriginals.stories.length, 1);
+  assert.equal(fromOriginals.groups[0]?.event_name, "Iceman Cometh");
+  assert.ok(!JSON.stringify(fromOriginals).includes("Skip me"));
+
+  const empty = emptyResultsSnapshot(new Date("2026-12-16T00:00:00.000Z"));
+  assert.equal(empty.v, 1);
+  assert.equal(empty.stories.length, 0);
+  assert.equal(empty.groups.length, 0);
+  assert.equal(empty.captured_at, "2026-12-16T00:00:00.000Z");
 }
 
 {

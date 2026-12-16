@@ -208,7 +208,9 @@ export function selectSchoolBreakHighlights(
 ): Array<{ title: string; starts_at: string; district: string }> {
   const markers = [
     "spring break",
+    "spring recess",
     "winter break",
+    "winter recess",
     "holiday break",
     "christmas break",
     "thanksgiving break",
