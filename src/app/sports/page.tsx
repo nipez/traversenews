@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
+import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
 import { SportsThisWeek } from "@/components/SportsThisWeek";
@@ -78,6 +79,7 @@ export default async function SportsPage() {
         header={headers.headers.sports}
         dek={getSite().pageCopy.sportsDek}
       />
+      <MorningScanSignup variant="banner" pitch="sports" />
       <div className="about-layout sports-layout">
         <div className="about-essay sports-main">
           <SportsThisWeek thisWeek={weekGames} nextWeek={nextWeekGames} />
@@ -102,7 +104,11 @@ export default async function SportsPage() {
           </p>
         </div>
 
-        <DeskRail active="/sports" sportsBeats={getSite().sportsBeatLinks} />
+        <DeskRail
+          active="/sports"
+          sportsBeats={getSite().sportsBeatLinks}
+          signupPitch="sports"
+        />
       </div>
     </PublicShell>
   );

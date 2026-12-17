@@ -1,5 +1,6 @@
 import { DeskRail } from "@/components/DeskRail";
 import { JsonLd } from "@/components/JsonLd";
+import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SchoolClosingsPanel } from "@/components/SchoolClosingsPanel";
 import { SchoolsBreaksStrip } from "@/components/SchoolsBreaksStrip";
@@ -108,6 +109,7 @@ export default async function SchoolsPage() {
         header={headers.headers.schools}
         dek="Closings and snow days for today, plus Important dates by district — half days, no-school, conferences, spring break, first and last day."
       />
+      <MorningScanSignup variant="banner" pitch="schools" />
       <div className="about-layout schools-layout">
         <div className="about-essay schools-main">
           <SchoolClosingsPanel
@@ -124,7 +126,7 @@ export default async function SchoolsPage() {
           <SchoolsFaq items={faqs} />
         </div>
 
-        <DeskRail active="/schools" />
+        <DeskRail active="/schools" signupPitch="schools" />
       </div>
     </PublicShell>
   );

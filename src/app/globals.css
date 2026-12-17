@@ -1911,6 +1911,161 @@ a:hover {
   color: var(--paper);
 }
 
+/* High-contrast under-header / after-article signup */
+.signup-banner {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.signup-banner-hed {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+}
+
+.signup-banner-dek {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #e8e0d4;
+}
+
+.signup-banner-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 36rem;
+}
+
+.signup-banner-form .input {
+  flex: 1;
+  min-width: 12rem;
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+.signup-banner-join {
+  flex-shrink: 0;
+  border: 1px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.65rem 1.1rem;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.signup-banner-join:hover {
+  background: #f4edde;
+}
+
+.signup-banner-status {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.signup-banner-status.ok {
+  color: #b8e0d8;
+}
+
+.signup-banner-status.err {
+  color: #f5c2c2;
+}
+
+.signup-banner-more {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.signup-banner-more a {
+  color: #d8cfc0;
+  font-weight: 700;
+  text-underline-offset: 2px;
+}
+
+.signup-banner-more a:hover {
+  color: var(--paper);
+  text-decoration: underline;
+}
+
+.home-rail-signup {
+  margin-bottom: 0.75rem;
+}
+
+.story-signup {
+  margin: 1.5rem 0 0;
+}
+
+.story-signup .signup-banner {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .signup-banner-form {
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+
+  .signup-banner-form .input {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .signup-banner-join {
+    min-height: 44px;
+  }
+
+  /* Banner already covers mobile above the fold / after article. */
+  .home-rail-signup,
+  .story-rail-email {
+    display: none;
+  }
+
+  /* Utility pages: banner is under the hero; skip the rail duplicate. */
+  .schools-layout .about-rail-email,
+  .civic-layout .about-rail-email,
+  .sports-layout .about-rail-email,
+  .alerts-layout .about-rail-email {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .signup-banner {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .signup-banner-copy {
+    grid-column: 1;
+  }
+
+  .signup-banner-form {
+    grid-column: 2;
+    max-width: none;
+    min-width: 18rem;
+  }
+
+  .signup-banner-status,
+  .signup-banner-more {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Footer */
 .site-footer {
   border-top: 2px solid #1c1712;

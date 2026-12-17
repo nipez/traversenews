@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
+import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
 import { ShowsVenueFilter } from "@/components/ShowsVenueFilter";
@@ -47,6 +48,7 @@ export default async function ShowsPage() {
         header={headers.headers.shows}
         dek={getSite().pageCopy.showsDek}
       />
+      <MorningScanSignup variant="banner" pitch="shows" />
       <div className="about-layout civic-layout">
         <div className="about-essay civic-main">
           {listings.length === 0 ? (
@@ -68,6 +70,7 @@ export default async function ShowsPage() {
           active="/shows"
           outboundLinks={getSite().showsVenueLinks}
           outboundKicker="Venues"
+          signupPitch="shows"
         />
       </div>
     </PublicShell>
