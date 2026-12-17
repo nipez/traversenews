@@ -167,3 +167,67 @@ export function faqPageJsonLd(
     })),
   };
 }
+
+export type NewsMediaOrgInput = {
+  name: string;
+  url: string;
+};
+
+/**
+ * NewsMediaOrganization nodes for profiled outlets on /sources.
+ * Text-only directory — no logos (we do not have third-party logo rights).
+ */
+export function newsMediaOrganizationJsonLd(outlets: NewsMediaOrgInput[]) {
+  return outlets.map((outlet) => ({
+    "@type": "NewsMediaOrganization",
+    name: outlet.name,
+    url: outlet.url,
+  }));
+}
+
+/**
+ * ItemList of profiled news outlets for /sources (local + statewide).
+ * `item` points at the outlet homepage, not a traverse.news subpage.
+ */
+export function sourcesItemListJsonLd(
+  outlets: NewsMediaOrgInput[],
+  opts: { name?: string; path?: string } = {},
+) {
+  const origin = siteOrigin();
+  const path = opts.path ?? "/sources";
+  const pageUrl = `${origin}${path.startsWith("/") ? path : `/${path}`}`;
+  return {
+    "@type": "ItemList",
+    "@id": `${pageUrl}#outlet-list`,
+    name: opts.name ?? "Traverse City news sources",
+    url: pageUrl,
+    numberOfItems: outlets.length,
+    itemListElement: outlets.map((outlet, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: outlet.name,
+      item: {
+        "@type": "NewsMediaOrganization",
+        name: outlet.name,
+        url: outlet.url,
+      },
+    })),
+  };
+}
+
+/**
+ * Combined /sources schema: ItemList + top-level NewsMediaOrganization
+ * nodes for each profiled outlet (no third-party logos).
+ */
+export function sourcesDirectoryJsonLd(
+  outlets: NewsMediaOrgInput[],
+  opts: { name?: string; path?: string } = {},
+) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      sourcesItemListJsonLd(outlets, opts),
+      ...newsMediaOrganizationJsonLd(outlets),
+    ],
+  };
+}

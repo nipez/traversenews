@@ -32,6 +32,7 @@ const STATIC_PATHS = [
   "/alerts",
   "/results",
   "/local",
+  "/sources",
   "/about",
   "/editions",
   "/email",

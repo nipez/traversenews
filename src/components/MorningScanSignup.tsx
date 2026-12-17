@@ -4,8 +4,11 @@ import { useState, type FormEvent } from "react";
 
 export function MorningScanSignup({
   variant = "sidebar",
+  headline,
 }: {
-  variant?: "sidebar" | "box" | "inline" | "teal" | "page";
+  variant?: "sidebar" | "box" | "inline" | "teal" | "page" | "banner";
+  /** Override headline (used by /sources banner). */
+  headline?: string;
 }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "err">("idle");
@@ -29,6 +32,42 @@ export function MorningScanSignup({
       setStatus("err");
       setMessage(err instanceof Error ? err.message : "Something went wrong");
     }
+  }
+
+  if (variant === "banner") {
+    return (
+      <section className="sources-signup-banner">
+        <h2 className="sources-signup-hed">
+          {headline ?? "Get all of these in one email every morning"}
+        </h2>
+        <form onSubmit={onSubmit} className="sources-signup-form">
+          <input
+            className="input"
+            type="email"
+            required
+            placeholder="Your email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-label="Email"
+          />
+          <button type="submit" className="sources-signup-btn">
+            Join
+          </button>
+        </form>
+        {status !== "idle" ? (
+          <p
+            className={`sources-signup-status ${status === "ok" ? "is-ok" : "is-err"}`}
+          >
+            {message}
+          </p>
+        ) : (
+          <p className="sources-signup-note">
+            Weekdays and Saturdays.{" "}
+            <a href="/email">See yesterday&apos;s letter</a>
+          </p>
+        )}
+      </section>
+    );
   }
 
   if (variant === "page") {

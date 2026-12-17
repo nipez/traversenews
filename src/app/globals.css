@@ -4382,3 +4382,282 @@ a:hover {
     min-height: 44px;
   }
 }
+
+/* ——— /sources news directory ——— */
+.sources-inline-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.sources-inline-link:hover {
+  color: var(--teal);
+}
+
+.sources-signup-banner {
+  margin: 0 0 2rem;
+  padding: 1.25rem 1.35rem;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sources-signup-hed {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: clamp(1.15rem, 3.5vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--paper);
+}
+
+.sources-signup-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  max-width: 28rem;
+}
+
+.sources-signup-form .input {
+  flex: 1;
+  min-width: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+.sources-signup-btn {
+  flex-shrink: 0;
+  border: 2px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.55rem 1rem;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sources-signup-btn:hover {
+  background: transparent;
+  color: var(--paper);
+}
+
+.sources-signup-note,
+.sources-signup-status {
+  margin: 0.65rem 0 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--paper) 82%, transparent);
+}
+
+.sources-signup-note a {
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.sources-signup-status.is-ok {
+  color: #b8e0c8;
+}
+
+.sources-signup-status.is-err {
+  color: #f0b4a8;
+}
+
+.sources-section {
+  margin: 0 0 2.5rem;
+}
+
+.sources-section-hed {
+  margin: 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.sources-section-dek {
+  margin: 0.65rem 0 1.25rem;
+  max-width: 36rem;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: #52493c;
+}
+
+.sources-profiles {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.sources-profile {
+  margin: 0;
+  padding: 0 0 1.35rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.sources-profile:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sources-profile-name {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.sources-profile-name a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sources-profile-name a:hover {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.sources-profile-meta {
+  display: grid;
+  gap: 0.45rem 1.25rem;
+  margin: 0.75rem 0 0;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .sources-profile-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.sources-profile-meta > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.sources-profile-meta dt {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6a5f50;
+}
+
+.sources-profile-meta dd {
+  margin: 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.sources-paywall-checked {
+  color: #6a5f50;
+  font-size: 0.88em;
+}
+
+.sources-profile-use {
+  margin: 0.75rem 0 0;
+  max-width: 40rem;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: #52493c;
+}
+
+.sources-groups {
+  display: grid;
+  gap: 2rem;
+  margin: 0 0 2.5rem;
+}
+
+.sources-group-hed {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.sources-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+  columns: 1;
+}
+
+@media (min-width: 640px) {
+  .sources-group-list {
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .sources-group-list li {
+    break-inside: avoid;
+  }
+}
+
+.sources-group-list a {
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sources-group-list a:hover {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.site-shell:has(.sources-main) .stage {
+  background-color: #f4edde;
+  color-scheme: only light;
+}
+
+@media (max-width: 767px) {
+  .sources-signup-form {
+    flex-wrap: wrap;
+    max-width: none;
+  }
+
+  .sources-signup-form .input {
+    width: 100%;
+  }
+
+  .sources-signup-btn {
+    min-height: 44px;
+  }
+
+  .sources-profile-meta > div {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}

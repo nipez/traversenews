@@ -12,6 +12,7 @@ export function SiteFooter() {
         </Link>
         <nav>
           <Link href="/about">About</Link>
+          <Link href="/sources">Sources</Link>
           <Link href="/tips">Tips</Link>
           <Link href="/editions">Editions</Link>
           <Link href="/email">Morning email</Link>
