@@ -37,6 +37,12 @@ export function publicTitleSegments() {
     search: "Search",
     alerts: `Alerts · ${place}`,
     results: `Event results · ${place}`,
+    /**
+     * Full document title for /sources (absoluteTitle) — owns
+     * “Traverse City news sources / newspapers” intent, not homepage
+     * “news in Traverse City MI”.
+     */
+    sources: "Traverse City News Sources: Newspapers, TV, Radio & Local Sites",
   } as const;
 }
 
@@ -64,6 +70,7 @@ export function publicMetaDescriptions() {
     search: `Search headlines, events, civic meetings, schools, and alerts on ${mark}.`,
     alerts: `Official crashes, outages, closures, and warnings in ${place} — fresh for three days on ${mark}.`,
     results: `Results stories from recurring ${place} events — race finishes, festival tallies, and local classics on ${mark}.`,
+    sources: `Newspapers, TV, radio, and local sites covering ${place} — with paywall notes and how ${mark} uses each outlet. Plus civic, schools, and events directories.`,
   } as const;
 }
 

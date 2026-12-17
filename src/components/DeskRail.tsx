@@ -124,6 +124,16 @@ export function DeskRail({
               Alerts
             </Link>
           </li>
+          <li>
+            <Link
+              href="/sources"
+              className={
+                active === "/sources" ? "about-rail-nav-active" : undefined
+              }
+            >
+              Sources
+            </Link>
+          </li>
         </ul>
       </div>
 

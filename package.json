@@ -21,6 +21,7 @@
     "test:desk-store-speed": "tsx scripts/test-desk-store-speed.ts",
     "test:site-config": "tsx scripts/test-site-config.ts",
     "test:seo-json-ld": "tsx scripts/test-seo-json-ld.ts",
+    "test:sources-directory": "tsx scripts/test-sources-directory.ts",
     "test:school-closings": "tsx scripts/test-school-closings.ts",
     "test:event-results": "tsx scripts/test-event-results.ts",
     "test:alerts-sources": "tsx scripts/test-alerts-sources.ts",
