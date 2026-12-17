@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { TipsForm } from "@/components/TipsForm";
+import type { SignupPitchKey } from "@/lib/signup-pitches";
 
 /**
  * Shared cream/ink rail for About + Sports + Shows (morning email, tips, sections).
@@ -10,6 +11,7 @@ export function DeskRail({
   sportsBeats,
   outboundLinks,
   outboundKicker = "Links",
+  signupPitch,
 }: {
   active?: string;
   /** Optional sports-specific beat links (homepage URLs). */
@@ -17,6 +19,8 @@ export function DeskRail({
   /** Optional outbound links (e.g. Shows venues). */
   outboundLinks?: Array<{ name: string; href: string }>;
   outboundKicker?: string;
+  /** Page-specific morning-email pitch for the teal signup box. */
+  signupPitch?: SignupPitchKey;
 }) {
   const links = outboundLinks ?? sportsBeats;
   const kicker = outboundLinks
@@ -29,7 +33,7 @@ export function DeskRail({
   return (
     <aside className="about-rail">
       <div className="about-rail-card about-rail-email">
-        <MorningScanSignup variant="teal" />
+        <MorningScanSignup variant="teal" pitch={signupPitch} />
         <p className="about-rail-more">
           <Link href="/email">Morning email page →</Link>
         </p>

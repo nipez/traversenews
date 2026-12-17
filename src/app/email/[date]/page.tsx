@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MorningLetter } from "@/components/MorningLetter";
 import { PublicShell } from "@/components/PublicShell";
+import { getEmailEdition } from "@/lib/data/store";
 import {
   formatEmailEditionLabel,
   isValidEmailEditionDate,
@@ -10,6 +11,7 @@ import { publicPageMeta } from "@/lib/page-meta";
 import {
   getEmailArchiveSnapshot,
   getOriginalsSnapshot,
+  writeEmailPublicSnapshots,
 } from "@/lib/public-snapshots";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,25 @@ export default async function EmailEditionPage({ params }: Props) {
     getEmailArchiveSnapshot(),
     getOriginalsSnapshot(),
   ]);
-  const letter = snap.letters.find((l) => l.date === date);
+  let letter = snap.letters.find((l) => l.date === date) ?? null;
+
+  // Heal stale public:email-archive:v1 from app_data when a captured edition
+  // exists but the public mirror never refreshed (concurrent write skip /
+  // Worker 1102 during full snapshot rebuild). Never invent a letter.
+  if (!letter) {
+    const stored = await getEmailEdition(date);
+    if (stored) {
+      letter = stored;
+      try {
+        const { loadStore } = await import("@/lib/data/store");
+        const data = await loadStore();
+        await writeEmailPublicSnapshots(data);
+      } catch {
+        // Serving the stored edition is enough for this request.
+      }
+    }
+  }
+
   if (!letter) {
     return (
       <PublicShell active="/" header="compact">

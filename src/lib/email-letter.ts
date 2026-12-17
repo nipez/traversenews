@@ -1194,16 +1194,24 @@ export function buildMorningLetter(
     text.push(rendered.text, "");
   }
 
-  html.push(`<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #eeeeee;font-family:${LETTER_FONT};font-size:12px;line-height:1.5;color:#888888;text-align:center;">
+  const archiveHref = `${letterOrigin()}/email/${letter.date}`;
+  const signupHref = `${letterOrigin()}/email`;
+  html.push(`<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #eeeeee;font-family:${LETTER_FONT};font-size:13px;line-height:1.5;color:#444444;text-align:center;">
+Forward this to a neighbor in ${escapeHtml(getSite().place)}, or share the web edition: <a href="${escapeHtml(archiveHref)}" style="color:#111111;font-weight:700;">${escapeHtml(archiveHref.replace(/^https?:\/\//, ""))}</a>. New here? Join at <a href="${escapeHtml(signupHref)}" style="color:#111111;font-weight:700;">${escapeHtml(signupHref.replace(/^https?:\/\//, ""))}</a>.
+</p>
+<p style="margin:16px 0 0;font-family:${LETTER_FONT};font-size:12px;line-height:1.5;color:#888888;text-align:center;">
 ${letterWordmark()} · ${getSite().place}, ${getSite().placeState}<br>
-<a href="${letterOrigin()}/tips" style="color:#555555;">Send a tip</a> · <a href="${letterOrigin()}/email/${escapeHtml(letter.date)}" style="color:#555555;">Archive</a> · <a href="${escapeHtml(unsubscribeHref)}" style="color:#555555;">Unsubscribe</a>
+<a href="${letterOrigin()}/tips" style="color:#555555;">Send a tip</a> · <a href="${escapeHtml(archiveHref)}" style="color:#555555;">Archive</a> · <a href="${escapeHtml(unsubscribeHref)}" style="color:#555555;">Unsubscribe</a>
 </p>
 </div>
 </body>
 </html>`);
+  text.push(
+    `Forward this to a neighbor in ${getSite().place}, or share the web edition: ${archiveHref}. New here? Join at ${signupHref}.`,
+  );
   text.push(`${letterWordmark()} · ${getSite().place}, ${getSite().placeState}`);
   text.push(`Send a tip: ${letterOrigin()}/tips`);
-  text.push(`Archive: ${letterOrigin()}/email/${letter.date}`);
+  text.push(`Archive: ${archiveHref}`);
   text.push(`Unsubscribe: ${unsubscribeHref}`);
 
   return {

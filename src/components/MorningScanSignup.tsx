@@ -1,15 +1,36 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import {
+  SIGNUP_PITCHES,
+  type SignupPitch,
+  type SignupPitchKey,
+} from "@/lib/signup-pitches";
 
 export function MorningScanSignup({
   variant = "sidebar",
+  pitch,
+  hed,
+  dek,
 }: {
-  variant?: "sidebar" | "box" | "inline" | "teal" | "page";
+  variant?: "sidebar" | "box" | "inline" | "teal" | "page" | "banner";
+  /** Named page pitch from SIGNUP_PITCHES. */
+  pitch?: SignupPitchKey;
+  /** Override headline (wins over pitch). */
+  hed?: string;
+  /** Override dek (wins over pitch). */
+  dek?: string;
 }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "err">("idle");
   const [message, setMessage] = useState("");
+
+  const fromPitch: SignupPitch | null = pitch ? SIGNUP_PITCHES[pitch] : null;
+  const title = hed?.trim() || fromPitch?.hed || "The morning scan";
+  const blurb =
+    dek?.trim() ||
+    fromPitch?.dek ||
+    "The whole town in one email — weekdays and Saturdays.";
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,15 +80,49 @@ export function MorningScanSignup({
     );
   }
 
+  if (variant === "banner") {
+    return (
+      <section id="signup" className="signup-banner">
+        <div className="signup-banner-copy">
+          <h2 className="signup-banner-hed">{title}</h2>
+          <p className="signup-banner-dek">{blurb}</p>
+        </div>
+        <form onSubmit={onSubmit} className="signup-banner-form">
+          <input
+            className="input"
+            type="email"
+            required
+            placeholder="Your email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-label="Email"
+          />
+          <button type="submit" className="signup-banner-join">
+            Join
+          </button>
+        </form>
+        {status !== "idle" ? (
+          <p
+            className={`signup-banner-status ${status === "ok" ? "ok" : "err"}`}
+          >
+            {message}
+          </p>
+        ) : (
+          <p className="signup-banner-more">
+            <a href="/email">See yesterday&apos;s letter</a>
+          </p>
+        )}
+      </section>
+    );
+  }
+
   if (variant === "teal") {
     return (
       <section id="signup" className="signup-teal">
         <h2 className="font-display text-lg font-black tracking-tight">
-          The morning scan
+          {title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed opacity-90">
-          The whole town in one email — weekdays and Saturdays.
-        </p>
+        <p className="mt-2 text-sm leading-relaxed opacity-90">{blurb}</p>
         <form onSubmit={onSubmit} className="mt-3 flex gap-2">
           <input
             className="input"
@@ -102,11 +157,10 @@ export function MorningScanSignup({
   return (
     <section id="signup" className={wrap}>
       <h2 className="font-display text-xl font-black tracking-tight text-ink">
-        The morning scan
+        {title}
       </h2>
       <p className="mt-2 font-serif text-sm leading-relaxed text-muted-2">
-        Everything above, in one email, before you go out. Weekday mornings and
-        Saturdays.
+        {blurb}
       </p>
       <form onSubmit={onSubmit} className="mt-3 flex gap-2">
         <input
@@ -130,7 +184,10 @@ export function MorningScanSignup({
         </p>
       ) : (
         <p className="mt-2 text-sm">
-          <a href="/email" className="font-bold text-teal underline-offset-2 hover:underline">
+          <a
+            href="/email"
+            className="font-bold text-teal underline-offset-2 hover:underline"
+          >
             See yesterday&apos;s
           </a>
         </p>

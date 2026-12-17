@@ -166,6 +166,10 @@ export default async function StoryPage({ params }: Props) {
               </section>
             ) : null}
 
+            <div className="story-signup">
+              <MorningScanSignup variant="banner" pitch="story" />
+            </div>
+
             <div className="story-tips">
               <TipsForm variant="rail" />
             </div>
@@ -180,7 +184,7 @@ export default async function StoryPage({ params }: Props) {
             />
             <TonightBlock events={tonight} limit={4} showStamp />
             <div className="story-rail-card story-rail-email">
-              <MorningScanSignup variant="teal" />
+              <MorningScanSignup variant="teal" pitch="story" />
             </div>
             <div className="story-ad-well" aria-hidden="true">
               <p className="story-ad-label">Advertising</p>

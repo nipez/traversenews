@@ -952,6 +952,14 @@ export async function snapshotTodaysEmailEdition(
   });
   data.email_editions = upsertEmailEdition(data.email_editions, snapshot);
   await saveStore(data);
+  // Capture must land on /email/[date] even if a concurrent full snapshot
+  // write was in flight during saveStore.
+  try {
+    const { writeEmailPublicSnapshots } = await import("@/lib/public-snapshots");
+    await writeEmailPublicSnapshots(data);
+  } catch {
+    // Best-effort; send path also warms after mark.
+  }
   return snapshot;
 }
 
@@ -1183,6 +1191,14 @@ export async function markEmailLetterSent(
     [date]: record,
   };
   await saveStore(data);
+  // Dedicated email archive warm — survives a skipped/failed full snapshot
+  // rebuild so /email/YYYY-MM-DD matches a live send.
+  try {
+    const { writeEmailPublicSnapshots } = await import("@/lib/public-snapshots");
+    await writeEmailPublicSnapshots(data);
+  } catch {
+    // Best-effort; dated page can still heal from app_data.email_editions.
+  }
 }
 
 /** Cheap read: Nick-only preview key (does not imply public send). */
@@ -1231,6 +1247,12 @@ export async function markEmailLetterPreviewed(
     [date]: record,
   };
   await saveStore(data);
+  try {
+    const { writeEmailPublicSnapshots } = await import("@/lib/public-snapshots");
+    await writeEmailPublicSnapshots(data);
+  } catch {
+    // Best-effort preview archive warm.
+  }
 }
 
 /**

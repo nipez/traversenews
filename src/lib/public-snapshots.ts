@@ -708,6 +708,8 @@ export function buildAllPublicSnapshots(data: AppData, at = new Date()) {
 const snapshotGlobals = globalThis as typeof globalThis & {
   __tnPublicSnapshots?: Map<string, unknown>;
   __tnPublicSnapshotsWriting?: boolean;
+  /** Newest AppData waiting while a full snapshot write is in flight. */
+  __tnPublicSnapshotsPending?: AppData | null;
 };
 
 /** Shared across Next route/page bundles in `next dev`. Worker has one isolate. */
@@ -738,57 +740,102 @@ function rememberAll(
   mem.set(PUBLIC_KEYS.pageCopy, all.pageCopy);
 }
 
+async function persistAllPublicSnapshots(data: AppData): Promise<void> {
+  const at = new Date();
+  const all = buildAllPublicSnapshots(data, at);
+  rememberAll(all);
+
+  const kv = await getTraverseDataKv();
+  if (!kv) return;
+
+  const puts: Array<Promise<void>> = [
+    kv.put(PUBLIC_KEYS.home, JSON.stringify(all.home)),
+    kv.put(PUBLIC_KEYS.schools, JSON.stringify(all.schools)),
+    kv.put(PUBLIC_KEYS.events, JSON.stringify(all.events)),
+    kv.put(PUBLIC_KEYS.civic, JSON.stringify(all.civic)),
+    kv.put(PUBLIC_KEYS.sports, JSON.stringify(all.sports)),
+    kv.put(PUBLIC_KEYS.shows, JSON.stringify(all.shows)),
+    kv.put(PUBLIC_KEYS.email, JSON.stringify(all.email)),
+    kv.put(PUBLIC_KEYS.alerts, JSON.stringify(all.alerts)),
+    kv.put(PUBLIC_KEYS.editions, JSON.stringify(all.editions)),
+    kv.put(PUBLIC_KEYS.emailArchive, JSON.stringify(all.emailArchive)),
+    kv.put(PUBLIC_KEYS.originals, JSON.stringify(all.originals)),
+    kv.put(PUBLIC_KEYS.results, JSON.stringify(all.results)),
+    kv.put(PUBLIC_KEYS.sectionHeaders, JSON.stringify(all.sectionHeaders)),
+    kv.put(PUBLIC_KEYS.pageCopy, JSON.stringify(all.pageCopy)),
+    kv.put(
+      SITEMAP_CACHE_KEY,
+      buildSitemapXml({
+        stories: data.stories,
+        editions: data.editions,
+        email_editions: data.email_editions,
+      }),
+      { expirationTtl: SITEMAP_TTL_SECONDS },
+    ),
+    kv.put(
+      NEWS_SITEMAP_CACHE_KEY,
+      buildNewsSitemapXml({
+        stories: data.stories,
+      }),
+      { expirationTtl: SITEMAP_TTL_SECONDS },
+    ),
+  ];
+  await Promise.all(puts);
+}
+
 /**
  * Persist all public snapshots + warm the sitemap cache.
  * Call after desk/cron mutations (via saveStore). Uses the data already in hand.
+ *
+ * Concurrent callers no longer drop on the floor: while a write is in flight,
+ * later saves stash the newest AppData and flush it when the current write
+ * finishes. That keeps /email/[date] from freezing on a prior morning when
+ * Desk lock + send + pull overlap (incident Dec 16–17 2026).
  */
 export async function writeAllPublicSnapshots(data: AppData): Promise<void> {
-  if (snapshotGlobals.__tnPublicSnapshotsWriting) return;
+  if (snapshotGlobals.__tnPublicSnapshotsWriting) {
+    snapshotGlobals.__tnPublicSnapshotsPending = data;
+    return;
+  }
   snapshotGlobals.__tnPublicSnapshotsWriting = true;
   try {
-    const at = new Date();
-    const all = buildAllPublicSnapshots(data, at);
-    rememberAll(all);
-
-    const kv = await getTraverseDataKv();
-    if (!kv) return;
-
-    const puts: Array<Promise<void>> = [
-      kv.put(PUBLIC_KEYS.home, JSON.stringify(all.home)),
-      kv.put(PUBLIC_KEYS.schools, JSON.stringify(all.schools)),
-      kv.put(PUBLIC_KEYS.events, JSON.stringify(all.events)),
-      kv.put(PUBLIC_KEYS.civic, JSON.stringify(all.civic)),
-      kv.put(PUBLIC_KEYS.sports, JSON.stringify(all.sports)),
-      kv.put(PUBLIC_KEYS.shows, JSON.stringify(all.shows)),
-      kv.put(PUBLIC_KEYS.email, JSON.stringify(all.email)),
-      kv.put(PUBLIC_KEYS.alerts, JSON.stringify(all.alerts)),
-      kv.put(PUBLIC_KEYS.editions, JSON.stringify(all.editions)),
-      kv.put(PUBLIC_KEYS.emailArchive, JSON.stringify(all.emailArchive)),
-      kv.put(PUBLIC_KEYS.originals, JSON.stringify(all.originals)),
-      kv.put(PUBLIC_KEYS.results, JSON.stringify(all.results)),
-      kv.put(PUBLIC_KEYS.sectionHeaders, JSON.stringify(all.sectionHeaders)),
-      kv.put(PUBLIC_KEYS.pageCopy, JSON.stringify(all.pageCopy)),
-      kv.put(
-        SITEMAP_CACHE_KEY,
-        buildSitemapXml({
-          stories: data.stories,
-          editions: data.editions,
-          email_editions: data.email_editions,
-        }),
-        { expirationTtl: SITEMAP_TTL_SECONDS },
-      ),
-      kv.put(
-        NEWS_SITEMAP_CACHE_KEY,
-        buildNewsSitemapXml({
-          stories: data.stories,
-        }),
-        { expirationTtl: SITEMAP_TTL_SECONDS },
-      ),
-    ];
-    await Promise.all(puts);
+    let current: AppData | null = data;
+    while (current) {
+      await persistAllPublicSnapshots(current);
+      current = snapshotGlobals.__tnPublicSnapshotsPending ?? null;
+      snapshotGlobals.__tnPublicSnapshotsPending = null;
+    }
   } finally {
     snapshotGlobals.__tnPublicSnapshotsWriting = false;
+    // A late enqueue after the while-loop exited but before finally — rare.
+    const leftover = snapshotGlobals.__tnPublicSnapshotsPending;
+    if (leftover) {
+      snapshotGlobals.__tnPublicSnapshotsPending = null;
+      // Fire-and-forget would race; recurse synchronously via await.
+      await writeAllPublicSnapshots(leftover);
+    }
   }
+}
+
+/**
+ * Cheap email + archive public KV write (2 puts). Use after morning-letter
+ * capture / live send so /email and /email/YYYY-MM-DD stay shareable even when
+ * a full writeAllPublicSnapshots hits Worker limits or is still draining.
+ */
+export async function writeEmailPublicSnapshots(data: AppData): Promise<void> {
+  const at = new Date();
+  const email = buildEmailSnapshot(data, at);
+  const emailArchive = buildEmailArchiveSnapshot(data, at);
+  const mem = memSnapshots();
+  mem.set(PUBLIC_KEYS.email, email);
+  mem.set(PUBLIC_KEYS.emailArchive, emailArchive);
+
+  const kv = await getTraverseDataKv();
+  if (!kv) return;
+  await Promise.all([
+    kv.put(PUBLIC_KEYS.email, JSON.stringify(email)),
+    kv.put(PUBLIC_KEYS.emailArchive, JSON.stringify(emailArchive)),
+  ]);
 }
 
 async function readJsonKey<T>(key: string): Promise<T | null> {

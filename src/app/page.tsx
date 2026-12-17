@@ -2,6 +2,7 @@ import { AlertsStrip } from "@/components/AlertsStrip";
 import { AroundTheBay } from "@/components/AroundTheBay";
 import { CivicList } from "@/components/CivicList";
 import { LeadStory } from "@/components/LeadStory";
+import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { TonightBlock } from "@/components/TonightBlock";
 import { getHomepageData } from "@/lib/queries";
@@ -30,12 +31,16 @@ export default async function HomePage() {
       heroAlt={heroAlt}
       heroDek={heroDek}
     >
+      <MorningScanSignup variant="banner" pitch="home" />
       <div className="home-grid">
         <div className="home-main">
           {lead ? <LeadStory lead={lead} /> : null}
           <AroundTheBay items={around} />
         </div>
         <aside className="home-rail">
+          <div className="home-rail-signup">
+            <MorningScanSignup variant="teal" pitch="home" />
+          </div>
           <AlertsStrip items={alerts} />
           <TonightBlock events={weekendEvents} limit={4} />
           <CivicList
