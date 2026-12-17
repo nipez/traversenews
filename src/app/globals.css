@@ -912,9 +912,9 @@ a:hover {
 
 .bay-title {
   margin: 0;
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 18.5px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   color: #1c1712;
 }
@@ -2868,9 +2868,9 @@ a:hover {
 
 .sports-title {
   margin: 0;
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 1.2rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   color: #1c1712;
 }
@@ -3156,9 +3156,9 @@ a:hover {
 }
 
 .results-title {
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   color: #1c1712;
   text-decoration: none;
@@ -3371,9 +3371,9 @@ a:hover {
 }
 
 .story-also-link {
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 700;
   color: #1c1712;
 }
 
@@ -3795,9 +3795,9 @@ a:hover {
 
 .schools-title {
   margin: 0.15rem 0 0;
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   color: #1c1712;
 }
@@ -3934,9 +3934,9 @@ a:hover {
 }
 
 .search-title {
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   color: #1c1712;
   text-decoration: none;

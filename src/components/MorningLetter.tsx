@@ -135,7 +135,7 @@ export function MorningLetter({
       <ul className="mt-2">
         {letter.around.map((item) => (
           <li key={`${item.url}|${item.title}`} className="border-t border-rule py-4">
-            <h3 className="font-serif text-lg leading-snug font-semibold">
+            <h3 className="font-display text-lg leading-snug font-bold">
               {linkOk(item.url) ? (
                 <a href={item.url}>{item.title}</a>
               ) : (

@@ -20,7 +20,7 @@ export function MoreFromUs({ stories }: { stories: Story[] }) {
                 className="mb-3 aspect-[16/10] w-full object-cover"
               />
             ) : null}
-            <h3 className="mt-2 font-serif text-xl leading-snug">
+            <h3 className="mt-2 font-display text-xl font-bold leading-snug">
               <Link href={`/story/${story.slug}`}>{story.title}</Link>
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#444]">{story.dek}</p>
