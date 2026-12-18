@@ -24,6 +24,7 @@ import {
 import {
   decideAutoPreview,
 } from "@/lib/email-letter-auto-preview";
+import { deliverMorningLetterEmails } from "@/lib/email-letter-resend-batch";
 import {
   isSecondLiveSendBlocked,
   resolveDeskLetterSendMode,
@@ -50,79 +51,6 @@ async function getResendApiKey(): Promise<string | null> {
   }
 
   return null;
-}
-
-type ResendDelivery = {
-  ok: boolean;
-  resendId: string | null;
-};
-
-/** Stay under Resend's 10 req/s (~5/sec with margin). */
-const RESEND_SEND_GAP_MS = 200;
-/** Retry a 429 once or twice with linear backoff. */
-const RESEND_429_MAX_RETRIES = 2;
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/**
- * One Resend call, one visible recipient. Never put more than one address in
- * to / cc / bcc on a single payload — that leaked the whole list in Gmail.
- *
- * Retries HTTP 429 up to RESEND_429_MAX_RETRIES times (500ms, then 1s).
- */
-async function sendLetterToOneRecipient(args: {
-  apiKey: string;
-  email: string;
-  subject: string;
-  html: string;
-  text: string;
-}): Promise<ResendDelivery> {
-  // Attachments are forbidden on the morning letter. Keep this object literal
-  // limited to from/to/reply_to/subject/html/text - never add attachments,
-  // cc, or bcc.
-  const site = getSite();
-  const resendPayload = {
-    from: `${site.emailFromName} <${site.emailFromAddress}>`,
-    to: [args.email],
-    reply_to: site.emailFromAddress,
-    subject: args.subject,
-    html: args.html,
-    text: args.text,
-  };
-
-  for (let attempt = 0; attempt <= RESEND_429_MAX_RETRIES; attempt++) {
-    const resendResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${args.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(resendPayload),
-    });
-    const responseBody = await resendResponse.text();
-
-    if (resendResponse.ok) {
-      let resendId: string | null = null;
-      try {
-        const parsed = JSON.parse(responseBody) as { id?: unknown };
-        resendId = typeof parsed.id === "string" ? parsed.id : null;
-      } catch {
-        resendId = null;
-      }
-      return { ok: true, resendId };
-    }
-
-    if (resendResponse.status === 429 && attempt < RESEND_429_MAX_RETRIES) {
-      await sleep(500 * (attempt + 1));
-      continue;
-    }
-
-    return { ok: false, resendId: null };
-  }
-
-  return { ok: false, resendId: null };
 }
 
 /**
@@ -154,9 +82,10 @@ async function sendLetterToOneRecipient(args: {
  * the Resend JSON - omit the field entirely. Payload is only
  * from / to / reply_to / subject / html / text.
  *
- * Privacy: one Resend API call per recipient with `to: [thatEmail]` only.
- * Never blast the full list in a single `to` / `cc` / `bcc`.
- * Pace ~200ms between calls (under Resend 10/s) and retry 429 with backoff.
+ * Privacy: Resend batch API (`POST /emails/batch`) with up to 100 items per
+ * request — each item has `to: [thatEmail]` only (personalized unsubscribe).
+ * Never blast the full list in a single `to` / `cc` / `bcc`. Pause between
+ * chunks when the list exceeds 100; retry 429 with backoff.
  *
  * Note: Nick (DESK_LETTER_FALLBACK) is on the live list, so an explicit
  * preview after a live send can mean a second inbox hit for him.
@@ -336,82 +265,45 @@ export async function POST(request: Request) {
     );
   }
 
-  let sentCount = 0;
-  let failedCount = 0;
-  let firstResendId: string | null = null;
-
-  // Pace one-at-a-time sends under Resend's 10 req/s. Do not batch to[] /
-  // cc / bcc — that leaked the list. Optional later: Resend batch API with
-  // one to per item.
-  for (let index = 0; index < recipients.length; index++) {
-    if (index > 0) {
-      await sleep(RESEND_SEND_GAP_MS);
-    }
-
-    const email = recipients[index];
-    const letter = buildMorningLetter(edition, {
-      school,
-      unsubscribeEmail: email,
-    });
-
-    let delivery: ResendDelivery;
-    try {
-      delivery = await sendLetterToOneRecipient({
-        apiKey,
-        email,
-        subject,
-        html: letter.html,
-        text: letter.text,
+  const site = getSite();
+  const delivery = await deliverMorningLetterEmails({
+    apiKey,
+    preview,
+    recipients,
+    subject,
+    fromName: site.emailFromName,
+    fromAddress: site.emailFromAddress,
+    buildPersonalized: (email) => {
+      const letter = buildMorningLetter(edition, {
+        school,
+        unsubscribeEmail: email,
       });
-    } catch {
-      delivery = { ok: false, resendId: null };
-    }
-
-    if (delivery.ok) {
-      sentCount += 1;
-      if (!firstResendId && delivery.resendId) {
-        firstResendId = delivery.resendId;
-      }
-    } else {
-      failedCount += 1;
-    }
-  }
+      return { html: letter.html, text: letter.text };
+    },
+  });
 
   const recipientCount = recipients.length;
 
-  if (failedCount > 0 || sentCount === 0) {
+  if (!delivery.ok) {
     return NextResponse.json(
       {
-        error:
-          sentCount === 0
-            ? preview
-              ? "Resend rejected every preview delivery. Preview was not marked sent."
-              : "Resend rejected every delivery. Letter was not marked sent."
-            : preview
-              ? `Some preview deliveries failed (${sentCount} sent, ${failedCount} failed). Preview was not marked sent.`
-              : `Some deliveries failed (${sentCount} sent, ${failedCount} failed). Letter was not marked sent.`,
+        error: delivery.error,
         date: edition.date,
         subject,
         recipient_count: recipientCount,
-        sent_count: sentCount,
-        failed_count: failedCount,
+        sent_count: delivery.sentCount,
+        failed_count: delivery.failedCount,
         preview,
       },
       { status: 502 },
     );
   }
 
-  const record = {
-    sent_at: new Date().toISOString(),
-    resend_id: firstResendId ?? undefined,
-    subject,
-  };
-
-  if (preview) {
+  if (delivery.mark === "preview") {
     // Preview must not flip morning_letter_sent — Desk can still send live.
-    await markEmailLetterPreviewed(edition.date, record);
+    await markEmailLetterPreviewed(edition.date, delivery.record);
   } else {
-    await markEmailLetterSent(edition.date, record);
+    await markEmailLetterSent(edition.date, delivery.record);
   }
 
   return NextResponse.json({
@@ -419,9 +311,9 @@ export async function POST(request: Request) {
     date: edition.date,
     subject,
     recipient_count: recipientCount,
-    sent_count: sentCount,
-    failed_count: failedCount,
-    resend_id: firstResendId,
+    sent_count: delivery.sentCount,
+    failed_count: delivery.failedCount,
+    resend_id: delivery.firstResendId,
     archive_url: `/email/${edition.date}`,
     preview,
     used_stored: Boolean(stored && !rebuild),
