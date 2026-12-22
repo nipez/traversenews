@@ -2,9 +2,22 @@ import { getPublicOriginalByline } from "@/lib/originals";
 import type { PublicOriginalCard } from "@/lib/public-snapshots";
 import { getSite, siteOrigin, siteWordmark } from "@/lib/sites";
 
-/** Absolute favicon — present on every deploy; used as Organization logo. */
+/**
+ * Absolute square brand mark — Google Organization logo (SERP).
+ * Prefer the 192×192 PNG over favicon.ico (ICO is not ideal for ImageObject).
+ */
 export function siteLogoUrl(): string {
-  return `${siteOrigin()}/favicon.ico`;
+  return `${siteOrigin()}/favicon-192x192.png`;
+}
+
+/** ImageObject for Organization / publisher logo (112px+ square required). */
+export function siteLogoImageObject() {
+  return {
+    "@type": "ImageObject" as const,
+    url: siteLogoUrl(),
+    width: 192,
+    height: 192,
+  };
 }
 
 /**
@@ -29,10 +42,7 @@ export function organizationJsonLd() {
     "@id": `${origin}/#organization`,
     name: site.name,
     url: origin,
-    logo: {
-      "@type": "ImageObject",
-      url: siteLogoUrl(),
-    },
+    logo: siteLogoImageObject(),
   };
 }
 
@@ -111,10 +121,7 @@ export function newsArticleJsonLd(story: PublicOriginalCard) {
       "@type": "Organization",
       name: getSite().name,
       url: origin,
-      logo: {
-        "@type": "ImageObject",
-        url: siteLogoUrl(),
-      },
+      logo: siteLogoImageObject(),
     },
   };
 }
