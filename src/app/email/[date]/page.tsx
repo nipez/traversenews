@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MorningLetter } from "@/components/MorningLetter";
+import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { getEmailEdition } from "@/lib/data/store";
 import {
@@ -88,11 +89,17 @@ export default async function EmailEditionPage({ params }: Props) {
           </Link>
         </div>
         <div className="mt-4">
+          <MorningScanSignup variant="banner" pitch="archive" />
+        </div>
+        <div className="mt-4">
           <MorningLetter
             letter={letter}
             mode="archive"
             publishedOriginalBySlug={originals.bySlug}
           />
+        </div>
+        <div className="mt-6">
+          <MorningScanSignup variant="banner" pitch="archive" />
         </div>
       </div>
     </PublicShell>

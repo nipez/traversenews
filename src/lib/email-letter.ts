@@ -1196,20 +1196,31 @@ export function buildMorningLetter(
 
   const archiveHref = `${letterOrigin()}/email/${letter.date}`;
   const signupHref = `${letterOrigin()}/email`;
-  html.push(`<p style="margin:28px 0 0;padding-top:14px;border-top:1px solid #eeeeee;font-family:${LETTER_FONT};font-size:13px;line-height:1.5;color:#444444;text-align:center;">
-Forward this to a neighbor in ${escapeHtml(getSite().place)}, or share the web edition: <a href="${escapeHtml(archiveHref)}" style="color:#111111;font-weight:700;">${escapeHtml(archiveHref.replace(/^https?:\/\//, ""))}</a>. New here? Join at <a href="${escapeHtml(signupHref)}" style="color:#111111;font-weight:700;">${escapeHtml(signupHref.replace(/^https?:\/\//, ""))}</a>.
+  const place = getSite().place;
+  const wordmark = letterWordmark();
+  // Forward + web-edition share: one editorial block, no spammy referral chrome.
+  html.push(`<div style="margin:28px 0 0;padding-top:16px;border-top:1px solid #dddddd;text-align:center;">
+<p style="margin:0;font-family:${LETTER_FONT};font-size:14px;line-height:1.55;color:#222222;">
+Know someone in ${escapeHtml(place)} who hates checking six sites every morning? Forward this email — they can subscribe free at <a href="${escapeHtml(signupHref)}" style="color:#111111;font-weight:700;text-decoration:underline;">${escapeHtml(wordmark)}</a>.
 </p>
+<p style="margin:12px 0 0;font-family:${LETTER_FONT};font-size:13px;line-height:1.5;color:#111111;">
+<a href="${escapeHtml(archiveHref)}" style="color:#111111;font-weight:700;text-decoration:underline;">Read or share today&rsquo;s edition on the web&nbsp;&rarr;</a>
+</p>
+</div>
 <p style="margin:16px 0 0;font-family:${LETTER_FONT};font-size:12px;line-height:1.5;color:#888888;text-align:center;">
-${letterWordmark()} · ${getSite().place}, ${getSite().placeState}<br>
+${escapeHtml(wordmark)} · ${escapeHtml(place)}, ${escapeHtml(getSite().placeState)}<br>
 <a href="${letterOrigin()}/tips" style="color:#555555;">Send a tip</a> · <a href="${escapeHtml(archiveHref)}" style="color:#555555;">Archive</a> · <a href="${escapeHtml(unsubscribeHref)}" style="color:#555555;">Unsubscribe</a>
 </p>
 </div>
 </body>
 </html>`);
+  text.push("");
   text.push(
-    `Forward this to a neighbor in ${getSite().place}, or share the web edition: ${archiveHref}. New here? Join at ${signupHref}.`,
+    `Know someone in ${place} who hates checking six sites every morning? Forward this email — they can subscribe free at ${wordmark} (${signupHref}).`,
   );
-  text.push(`${letterWordmark()} · ${getSite().place}, ${getSite().placeState}`);
+  text.push(`Read or share today's edition on the web: ${archiveHref}`);
+  text.push("");
+  text.push(`${wordmark} · ${place}, ${getSite().placeState}`);
   text.push(`Send a tip: ${letterOrigin()}/tips`);
   text.push(`Archive: ${archiveHref}`);
   text.push(`Unsubscribe: ${unsubscribeHref}`);

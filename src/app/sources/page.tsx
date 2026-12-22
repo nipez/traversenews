@@ -117,6 +117,7 @@ export default function SourcesPage() {
         <div className="about-essay sources-main">
           <MorningScanSignup
             variant="sources-banner"
+            pitch="sources"
             headline="Get all of these in one email every morning"
           />
 
@@ -184,10 +185,11 @@ export default function SourcesPage() {
 
           <MorningScanSignup
             variant="sources-banner"
+            pitch="sources"
             headline="Get all of these in one email every morning"
           />
         </div>
-        <DeskRail active="/sources" />
+        <DeskRail active="/sources" signupPitch="sources" />
       </div>
     </PublicShell>
   );

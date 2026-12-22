@@ -284,7 +284,26 @@ export function MorningLetter({
         </div>
       ) : null}
 
-      <div className="mt-8 border-t-2 border-ink pt-4 text-sm text-muted">
+      <div className="morning-letter-share mt-8 border-t-2 border-ink pt-4">
+        <p className="font-serif text-[0.95rem] leading-relaxed text-ink">
+          Know someone in {getSite().place} who hates checking six sites every
+          morning? Share this edition — they can subscribe free at{" "}
+          <Link href="/email" className="font-bold text-teal">
+            {siteWordmark()}
+          </Link>
+          .
+        </p>
+        <p className="mt-2 font-display text-sm font-extrabold tracking-tight text-ink">
+          <Link
+            href={`/email/${letter.date}`}
+            className="underline-offset-2 hover:underline"
+          >
+            Read or share today&apos;s edition on the web →
+          </Link>
+        </p>
+      </div>
+
+      <div className="mt-6 border-t border-rule pt-4 text-sm text-muted">
         <p>
           Send us a tip:{" "}
           <Link href="/tips" className="font-bold text-teal">

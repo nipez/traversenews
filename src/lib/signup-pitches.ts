@@ -11,27 +11,35 @@ export type SignupPitch = {
 export const SIGNUP_PITCHES = {
   home: {
     hed: "The morning scan",
-    dek: "Get morning TC headlines at 8am — weekdays and Saturdays.",
+    dek: "One free email at 8am — local headlines, alerts, and what’s on. Weekdays and Saturdays.",
   },
   schools: {
     hed: "Morning scan for parents",
-    dek: "Get snow days and morning TC headlines at 8am.",
+    dek: "Snow days, school notes, and morning headlines — one free email at 8am.",
   },
   shows: {
     hed: "Morning scan for nights out",
-    dek: "Get weekend showtimes and morning TC headlines.",
+    dek: "Showtimes and morning headlines in one free email — weekdays and Saturdays.",
   },
   sports: {
     hed: "Morning scan for sports",
-    dek: "Get local scores and morning TC headlines.",
+    dek: "Local scores and morning headlines — one free email at 8am.",
   },
   alerts: {
     hed: "Morning scan for alerts",
-    dek: "Get local alerts and morning TC headlines.",
+    dek: "Road closures, weather, and morning headlines — one free email at 8am.",
   },
   story: {
-    hed: "The morning scan",
-    dek: "Get the next morning’s TC headlines at 8am.",
+    hed: "Get this in your inbox",
+    dek: "Tomorrow’s local headlines at 8am — free, weekdays and Saturdays.",
+  },
+  sources: {
+    hed: "All of these, one email",
+    dek: "We read the local desks — you get one free morning scan at 8am.",
+  },
+  archive: {
+    hed: "Get this every morning",
+    dek: "Free. Weekdays and Saturdays at 8am. Unsubscribe anytime.",
   },
 } as const satisfies Record<string, SignupPitch>;
 

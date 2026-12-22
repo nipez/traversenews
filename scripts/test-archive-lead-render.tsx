@@ -114,6 +114,14 @@ function main() {
     !letterHtml.includes('href="/unsubscribe"'),
     "footer must not use bare /unsubscribe",
   );
+  assert.ok(
+    letterHtml.includes("Know someone in Traverse City who hates checking six sites"),
+    "archive letter includes forward/share prompt",
+  );
+  assert.ok(
+    letterHtml.includes('href="/email/2026-08-20"'),
+    "archive letter links dated web edition",
+  );
 
   console.log("ok — archive lead/letter render delinks dead originals");
 }

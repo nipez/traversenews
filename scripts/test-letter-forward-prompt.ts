@@ -31,27 +31,42 @@ const built = buildMorningLetter(letter, {
 
 assert.match(
   built.html,
-  /Forward this to a neighbor in Traverse City/i,
+  /Know someone in Traverse City who hates checking six sites every morning/i,
   "html forward prompt",
 );
 assert.match(
   built.html,
-  /traverse\.news\/email\/2026-12-17/,
-  "html archive link in forward prompt",
+  /Forward this email/i,
+  "html forward verb",
 );
 assert.match(
   built.html,
-  /New here\? Join at/,
-  "html signup invite",
+  /subscribe free at/i,
+  "html free subscribe invite",
+);
+assert.match(
+  built.html,
+  /Read or share today(?:'|’|&rsquo;)s edition on the web/i,
+  "html web-edition share line",
+);
+assert.match(
+  built.html,
+  /href="https?:\/\/[^"]+\/email\/2026-12-17"/,
+  "html dated web-edition href",
+);
+assert.match(
+  built.html,
+  /email\/unsubscribe\?email=reader%40example\.com/,
+  "personalized unsubscribe preserved",
 );
 assert.match(
   built.text,
-  /Forward this to a neighbor in Traverse City/i,
+  /Know someone in Traverse City who hates checking six sites every morning/i,
   "text forward prompt",
 );
 assert.match(
   built.text,
-  /https?:\/\/[^\s]+\/email\/2026-12-17/,
+  /Read or share today's edition on the web: https?:\/\/[^\s]+\/email\/2026-12-17/,
   "text archive url",
 );
 
