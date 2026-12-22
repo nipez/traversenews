@@ -76,8 +76,14 @@ setSite("traverse");
   assert(org.name === "Traverse News", "org name from site");
   assert(org.url === "https://traverse.news", "org url");
   assert(
-    (org.logo as { url?: string })?.url === "https://traverse.news/favicon.ico",
+    (org.logo as { url?: string })?.url ===
+      "https://traverse.news/favicon-192x192.png",
     "org logo",
+  );
+  assert(
+    (org.logo as { width?: number; height?: number })?.width === 192 &&
+      (org.logo as { width?: number; height?: number })?.height === 192,
+    "org logo ImageObject dimensions",
   );
   assert(web["@type"] === "WebSite", "website type");
   assert(web.name === "traverse.news", "website name is wordmark");
@@ -149,8 +155,16 @@ setSite("traverse");
     "prowling author desk",
   );
   assert(
-    (live.publisher as { logo: { url: string } }).logo.url.includes("favicon"),
+    (live.publisher as { logo: { url: string } }).logo.url ===
+      "https://traverse.news/favicon-192x192.png",
     "prowling publisher logo",
+  );
+  assert(
+    (live.publisher as { logo: { width?: number; height?: number } }).logo
+      .width === 192 &&
+      (live.publisher as { logo: { width?: number; height?: number } }).logo
+        .height === 192,
+    "prowling publisher logo dimensions",
   );
   assert(
     (live.mainEntityOfPage as { "@id": string })["@id"].includes(
