@@ -12,7 +12,10 @@ import {
 } from "@/lib/email-editions";
 import { isRecordEagleCluster, isRecordEagleName } from "@/lib/paywall";
 import { clusterStories } from "@/lib/pull/cluster";
-import { textsLikelyFollowUp } from "@/lib/same-story";
+import {
+  entitiesLikelyFollowUp,
+  extractStoryEntities,
+} from "@/lib/same-story";
 import type {
   AppData,
   ClusteredStory,
@@ -122,6 +125,12 @@ const MATCH_RANK: Record<LetterCardPastRun["match"], number> = {
 export function cardMatchKind(
   item: { title: string; url?: string | null; dek?: string | null },
   prior: { title: string; url?: string | null; dek?: string | null },
+  options: {
+    /** Optional precomputed entities for `item` — avoids re-extracting per prior. */
+    itemEntities?: ReturnType<typeof extractStoryEntities> | null;
+    /** When false, skip entity follow-up (outside FOLLOWUP_LOOKBACK_DAYS). */
+    allowFollowUp?: boolean;
+  } = {},
 ): LetterCardPastRun["match"] | null {
   if (item.url && prior.url) {
     const a = letterCardIdentity({ title: item.title || "x", url: item.url });
@@ -146,12 +155,12 @@ export function cardMatchKind(
     if (looksLikeSameToddlerIncident(item.title, prior.title)) {
       return "same_story";
     }
-    if (
-      textsLikelyFollowUp(
-        { title: item.title, dek: item.dek },
-        { title: prior.title, dek: prior.dek },
-      )
-    ) {
+    if (options.allowFollowUp === false) return null;
+    const A =
+      options.itemEntities ??
+      extractStoryEntities({ title: item.title, dek: item.dek });
+    const B = extractStoryEntities({ title: prior.title, dek: prior.dek });
+    if (entitiesLikelyFollowUp(A, B)) {
       return "follow_up";
     }
   }
@@ -184,6 +193,9 @@ export function findPastEditionAppearances(
       )
     : "";
   const byKey = new Map<string, LetterCardPastRun>();
+  const itemEntities = item.title?.trim()
+    ? extractStoryEntities({ title: item.title, dek: item.dek })
+    : null;
 
   const consider = (
     date: string,
@@ -191,11 +203,12 @@ export function findPastEditionAppearances(
     prior: { title: string; url?: string | null; dek?: string | null },
   ) => {
     if (!date || date === today) return;
-    const match = cardMatchKind(item, prior);
+    const allowFollowUp = !(followUpOldest && date < followUpOldest);
+    const match = cardMatchKind(item, prior, {
+      itemEntities,
+      allowFollowUp,
+    });
     if (!match) return;
-    if (match === "follow_up" && followUpOldest && date < followUpOldest) {
-      return;
-    }
     const key = `${kind}:${date}`;
     const existing = byKey.get(key);
     if (existing && MATCH_RANK[existing.match] >= MATCH_RANK[match]) return;
@@ -545,16 +558,23 @@ export function listDeskLeadCandidates(
     currentAround?: EmailStoryCard[];
     today?: string;
     at?: Date;
+    /**
+     * Reuse Around picker rows when the Desk page already built them —
+     * avoids a second cluster + past-run scan on the same request.
+     */
+    aroundCandidates?: DeskLetterCandidate[];
   } = {},
 ): DeskLetterCandidate[] {
   const at = options.at ?? new Date();
   const currentLead = options.currentLead ?? null;
   const currentLeadId = currentLead ? letterCardIdentity(currentLead) : "";
-  const aroundRows = listDeskLetterCandidates(data, {
-    currentAround: options.currentAround,
-    today: options.today,
-    at,
-  });
+  const aroundRows =
+    options.aroundCandidates ??
+    listDeskLetterCandidates(data, {
+      currentAround: options.currentAround,
+      today: options.today,
+      at,
+    });
 
   const clusters = clusterStories(data.stories, data.sources);
   const originals = clusters

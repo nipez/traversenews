@@ -17,6 +17,8 @@ import { isRecordEagleCluster } from "@/lib/paywall";
 import { clusterStories } from "@/lib/pull/cluster";
 import {
   FOLLOWUP_LOOKBACK_DAYS,
+  FollowUpIndex,
+  buildFollowUpIndex,
   textsLikelyFollowUp,
   type StoryText,
 } from "@/lib/same-story";
@@ -291,31 +293,34 @@ function toStoryText(item: {
   return { title: item.title, dek: item.dek ?? null };
 }
 
+function asFollowUpIndex(
+  priorFollowUps: StoryText[] | FollowUpIndex,
+): FollowUpIndex {
+  return priorFollowUps instanceof FollowUpIndex
+    ? priorFollowUps
+    : buildFollowUpIndex(priorFollowUps);
+}
+
 function clusterHitsExcluded(
   cluster: ClusteredStory,
   excluded: Set<string>,
   priorTitles: string[],
-  priorFollowUps: StoryText[] = [],
+  priorFollowUps: StoryText[] | FollowUpIndex = [],
 ): boolean {
+  const followUps = asFollowUpIndex(priorFollowUps);
   const members = clusterMembers(cluster);
   for (const member of members) {
     if (wasInPriorLetter(member, excluded)) return true;
     for (const priorTitle of priorTitles) {
       if (titlesLikelySameStory(priorTitle, member.title)) return true;
     }
-    const memberText = toStoryText(member);
-    for (const prior of priorFollowUps) {
-      if (textsLikelyFollowUp(memberText, prior)) return true;
-    }
+    if (followUps.matches(toStoryText(member))) return true;
   }
   if (wasInPriorLetter(cluster, excluded)) return true;
   for (const priorTitle of priorTitles) {
     if (titlesLikelySameStory(priorTitle, cluster.title)) return true;
   }
-  const clusterText = toStoryText(cluster);
-  for (const prior of priorFollowUps) {
-    if (textsLikelyFollowUp(clusterText, prior)) return true;
-  }
+  if (followUps.matches(toStoryText(cluster))) return true;
   return false;
 }
 
@@ -328,9 +333,10 @@ export function expandExcludedWithClusterMembers(
   excluded: Set<string>,
   clusters: ClusteredStory[],
   priorCards?: PriorBayCards,
-  priorFollowUps: StoryText[] = [],
+  priorFollowUps: StoryText[] | FollowUpIndex = [],
 ): Set<string> {
   const next = new Set(excluded);
+  const followUps = asFollowUpIndex(priorFollowUps);
   const priorTitles: string[] = [];
   if (priorCards?.lead?.title) priorTitles.push(priorCards.lead.title);
   for (const card of priorCards?.around ?? []) {
@@ -341,7 +347,7 @@ export function expandExcludedWithClusterMembers(
   while (grew) {
     grew = false;
     for (const cluster of clusters) {
-      if (!clusterHitsExcluded(cluster, next, priorTitles, priorFollowUps)) {
+      if (!clusterHitsExcluded(cluster, next, priorTitles, followUps)) {
         continue;
       }
       for (const member of clusterMembers(cluster)) {
@@ -602,17 +608,16 @@ export function collectPastBayExclusion(
 export function wasExcludedByPastBay(
   item: { title: string; url?: string | null; dek?: string | null },
   corpus: PastBayExclusion,
+  followUpIndex?: FollowUpIndex,
 ): boolean {
   if (wasInPriorLetter(item, corpus.identities)) return true;
   if (!item.title?.trim()) return false;
   for (const prior of corpus.recentCards) {
     if (titlesLikelySameStory(item.title, prior.title)) return true;
   }
-  const itemText = toStoryText(item);
-  for (const prior of corpus.followUpCards) {
-    if (textsLikelyFollowUp(itemText, toStoryText(prior))) return true;
-  }
-  return false;
+  const index =
+    followUpIndex ?? buildFollowUpIndex(corpus.followUpCards.map(toStoryText));
+  return index.matches(toStoryText(item));
 }
 
 function toAroundCard(
@@ -655,8 +660,9 @@ export function pickFreshLeadForLetter(
   excluded: Set<string>,
   priorTitles: string[],
   at: Date = new Date(),
-  priorFollowUps: StoryText[] = [],
+  priorFollowUps: StoryText[] | FollowUpIndex = [],
 ): EmailStoryCard | null {
+  const followUps = asFollowUpIndex(priorFollowUps);
   const originals = clusters
     .filter((c) => c.is_original)
     .sort(
@@ -664,7 +670,7 @@ export function pickFreshLeadForLetter(
         new Date(b.published_at).getTime() - new Date(a.published_at).getTime(),
     );
   for (const original of originals) {
-    if (clusterHitsExcluded(original, excluded, priorTitles, priorFollowUps)) {
+    if (clusterHitsExcluded(original, excluded, priorTitles, followUps)) {
       continue;
     }
     return toLeadCard(original);
@@ -674,7 +680,7 @@ export function pickFreshLeadForLetter(
     (c) =>
       !c.is_original &&
       looksLikeHardNews(c) &&
-      !clusterHitsExcluded(c, excluded, priorTitles, priorFollowUps),
+      !clusterHitsExcluded(c, excluded, priorTitles, followUps),
   );
   const ranked = selectAroundTheBay(unusedHard, {
     limit: 1,
@@ -714,8 +720,9 @@ export function pickFreshAroundForLetter<
   prior: Set<string>,
   max = LETTER_AROUND_MAX,
   priorTitles: string[] = [],
-  priorFollowUps: StoryText[] = [],
+  priorFollowUps: StoryText[] | FollowUpIndex = [],
 ): T[] {
+  const followUps = asFollowUpIndex(priorFollowUps);
   const out: T[] = [];
   for (const candidate of candidates) {
     if (wasInPriorLetter(candidate, prior)) continue;
@@ -723,9 +730,7 @@ export function pickFreshAroundForLetter<
       continue;
     }
     const candidateText = toStoryText(candidate);
-    if (priorFollowUps.some((p) => textsLikelyFollowUp(candidateText, p))) {
-      continue;
-    }
+    if (followUps.matches(candidateText)) continue;
     if (out.some((picked) => titlesLikelySameStory(picked.title, candidate.title))) {
       continue;
     }
@@ -753,8 +758,8 @@ function corpusToPriorBayCards(corpus: PastBayExclusion): PriorBayCards {
   };
 }
 
-function corpusFollowUps(corpus: PastBayExclusion): StoryText[] {
-  return corpus.followUpCards.map((c) => toStoryText(c));
+function corpusFollowUps(corpus: PastBayExclusion): FollowUpIndex {
+  return buildFollowUpIndex(corpus.followUpCards.map(toStoryText));
 }
 
 /**
@@ -838,11 +843,9 @@ export function pickAroundBackfillCard(
     at,
   );
   const priorCards = corpusToPriorBayCards(corpus);
-  const priorFollowUps = [
-    ...corpusFollowUps(corpus),
-    toStoryText(lead),
-    ...around.map((c) => toStoryText(c)),
-  ];
+  const priorFollowUps = corpusFollowUps(corpus);
+  priorFollowUps.add(toStoryText(lead));
+  for (const card of around) priorFollowUps.add(toStoryText(card));
   const priorExpanded = expandExcludedWithClusterMembers(
     corpus.identities,
     clusters,
@@ -959,9 +962,9 @@ export function buildEmailEditionSnapshot(
   const aroundPriorTitles = lead
     ? [...priorTitles, lead.title]
     : priorTitles;
-  const aroundFollowUps = lead
-    ? [...priorFollowUps, toStoryText(lead)]
-    : priorFollowUps;
+  // Lead is chosen; fold it into the follow-up index so Around cannot echo it.
+  if (lead) priorFollowUps.add(toStoryText(lead));
+  const aroundFollowUps = priorFollowUps;
 
   // Any past letter or homepage appearance blocks everyone — hard news included.
   const unused = clusters.filter((c) => {

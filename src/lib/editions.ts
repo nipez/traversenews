@@ -147,6 +147,12 @@ export function buildEditionSnapshot(
   };
 }
 
+/**
+ * Soft ceiling so the homepage edition archive cannot balloon app_data /
+ * follow-up matching forever. Matches MAX_EMAIL_EDITIONS and the sitemap cap.
+ */
+export const MAX_EDITIONS = 90;
+
 export function upsertEdition(
   editions: EditionSnapshot[],
   snapshot: EditionSnapshot,
@@ -154,7 +160,7 @@ export function upsertEdition(
   const next = editions.filter((e) => e.date !== snapshot.date);
   next.push(snapshot);
   next.sort((a, b) => b.date.localeCompare(a.date));
-  return next;
+  return next.slice(0, MAX_EDITIONS);
 }
 
 export function isValidEditionDate(date: string): boolean {

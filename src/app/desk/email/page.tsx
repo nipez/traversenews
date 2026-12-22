@@ -78,6 +78,7 @@ export default async function DeskEmailPage() {
     currentLead: edition.lead,
     currentAround: edition.around,
     today,
+    aroundCandidates: candidates,
   });
   const mixHint = deskLetterMixHint(edition.around);
   const pulledItemCount = data.stories.filter((s) => !s.is_original).length;

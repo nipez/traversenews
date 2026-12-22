@@ -8,13 +8,19 @@ import {
   scrubAppData,
 } from "@/lib/data/scrub";
 import { STAFF_PUBLISHED_ORIGINALS, STAFF_UNPUBLISHED_DRAFTS } from "@/lib/data/staff-drafts";
-import { buildEditionSnapshot, detroitDateKey, upsertEdition } from "@/lib/editions";
+import {
+  buildEditionSnapshot,
+  detroitDateKey,
+  MAX_EDITIONS,
+  upsertEdition,
+} from "@/lib/editions";
 import {
   BAY_AROUND_MAX,
   buildEmailEditionSnapshot,
   emailDetroitDateKey,
   LETTER_AROUND_MAX,
   letterCardIdentity,
+  MAX_EMAIL_EDITIONS,
   pickAroundBackfillCard,
   upsertEmailEdition,
 } from "@/lib/email-editions";
@@ -120,8 +126,15 @@ export function resetSeedCatalog(): void {
 }
 
 function normalizeAppData(data: AppData): { data: AppData; scrubbed: boolean } {
+  let trimmedArchives = false;
   if (!Array.isArray(data.editions)) {
     data.editions = [];
+  } else if (data.editions.length > MAX_EDITIONS) {
+    // Cap grows the follow-up corpus; trim oldest beyond MAX_EDITIONS.
+    data.editions = [...data.editions]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, MAX_EDITIONS);
+    trimmedArchives = true;
   }
   if (!Array.isArray(data.drafts)) {
     data.drafts = [];
@@ -137,6 +150,11 @@ function normalizeAppData(data: AppData): { data: AppData; scrubbed: boolean } {
   }
   if (!Array.isArray(data.email_editions)) {
     data.email_editions = [];
+  } else if (data.email_editions.length > MAX_EMAIL_EDITIONS) {
+    data.email_editions = [...data.email_editions]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, MAX_EMAIL_EDITIONS);
+    trimmedArchives = true;
   }
   if (
     !data.email_letter_sends ||
@@ -266,7 +284,10 @@ function normalizeAppData(data: AppData): { data: AppData; scrubbed: boolean } {
   }
 
   const { data: scrubbed, changed } = scrubAppData(data);
-  return { data: scrubbed, scrubbed: changed || catalogChanged };
+  return {
+    data: scrubbed,
+    scrubbed: changed || catalogChanged || trimmedArchives,
+  };
 }
 
 export function getMemoryStore(): AppData {
@@ -369,13 +390,25 @@ export async function loadStore(): Promise<AppData> {
   return loadStoreCached(storeEpoch());
 }
 
+export type SaveStorePublicSnapshots = "all" | "email" | "none";
+
 /**
  * Persist to KV when bound (Workers / wrangler preview). Always update memory.
  * Also writes `.data/store.json` during local Node/`next dev` when possible.
  * After a successful write, rebuilds compact public page snapshots so visitor
  * GETs never re-cluster the full store.
+ *
+ * `publicSnapshots`:
+ * - `"all"` (default) — home + every public surface (includes bay rematch)
+ * - `"email"` — morning letter + archive only (Desk letter locks / subject /
+ *   preview markers). Skips homepage `selectFreshAroundTheBay` CPU.
+ * - `"none"` — persist app_data only (caller warms snapshots itself, or the
+ *   change is not public-facing)
  */
-export async function saveStore(data: AppData): Promise<void> {
+export async function saveStore(
+  data: AppData,
+  options: { publicSnapshots?: SaveStorePublicSnapshots } = {},
+): Promise<void> {
   globalStore.__traverseStore = data;
   const wroteKv = await writeKvStore(data);
   if (!wroteKv) {
@@ -384,11 +417,19 @@ export async function saveStore(data: AppData): Promise<void> {
     // Keep a local copy when developing against remote/preview bindings.
     await writeLocalFileStore(data);
   }
+  const mode = options.publicSnapshots ?? "all";
+  if (mode === "none") return;
+  if (globalStore.__traverseSkipPublicSnapshots ?? 0) return;
   try {
-    if (!(globalStore.__traverseSkipPublicSnapshots ?? 0)) {
-      const { writeAllPublicSnapshots } = await import("@/lib/public-snapshots");
-      await writeAllPublicSnapshots(data);
+    if (mode === "email") {
+      const { writeEmailPublicSnapshots } = await import(
+        "@/lib/public-snapshots"
+      );
+      await writeEmailPublicSnapshots(data);
+      return;
     }
+    const { writeAllPublicSnapshots } = await import("@/lib/public-snapshots");
+    await writeAllPublicSnapshots(data);
   } catch {
     // Snapshot rebuild is best-effort — never fail a Desk save over cache.
   }
@@ -951,15 +992,8 @@ export async function snapshotTodaysEmailEdition(
     lead_locked: leadLocked,
   });
   data.email_editions = upsertEmailEdition(data.email_editions, snapshot);
-  await saveStore(data);
-  // Capture must land on /email/[date] even if a concurrent full snapshot
-  // write was in flight during saveStore.
-  try {
-    const { writeEmailPublicSnapshots } = await import("@/lib/public-snapshots");
-    await writeEmailPublicSnapshots(data);
-  } catch {
-    // Best-effort; send path also warms after mark.
-  }
+  // Letter capture does not change the homepage bay — skip full rematch.
+  await saveStore(data, { publicSnapshots: "email" });
   return snapshot;
 }
 
@@ -987,7 +1021,7 @@ export async function setEmailEditionSubjectOverride(
   const data = await loadStore();
   if (!Array.isArray(data.email_editions)) data.email_editions = [];
   data.email_editions = upsertEmailEdition(data.email_editions, next);
-  await saveStore(data);
+  await saveStore(data, { publicSnapshots: "email" });
   return next;
 }
 
@@ -1028,7 +1062,7 @@ export async function setEmailEditionAround(
     // when weather was frozen — rebuild refreshes alerts/tonight/civic/sports
     // from live data (same as a normal snapshot without lock).
     data.email_editions = upsertEmailEdition(data.email_editions, rebuilt);
-    await saveStore(data);
+    await saveStore(data, { publicSnapshots: "email" });
     return rebuilt;
   }
 
@@ -1043,7 +1077,7 @@ export async function setEmailEditionAround(
   const data = await loadStore();
   if (!Array.isArray(data.email_editions)) data.email_editions = [];
   data.email_editions = upsertEmailEdition(data.email_editions, next);
-  await saveStore(data);
+  await saveStore(data, { publicSnapshots: "email" });
   return next;
 }
 
@@ -1085,7 +1119,7 @@ export async function setEmailEditionLead(
       lead_locked: false,
     });
     data.email_editions = upsertEmailEdition(data.email_editions, rebuilt);
-    await saveStore(data);
+    await saveStore(data, { publicSnapshots: "email" });
     return rebuilt;
   }
 
@@ -1116,7 +1150,7 @@ export async function setEmailEditionLead(
   const data = await loadStore();
   if (!Array.isArray(data.email_editions)) data.email_editions = [];
   data.email_editions = upsertEmailEdition(data.email_editions, next);
-  await saveStore(data);
+  await saveStore(data, { publicSnapshots: "email" });
   return next;
 }
 
@@ -1144,7 +1178,7 @@ export async function ensureEmailEditionWeatherLine(
   const data = await loadStore();
   if (!Array.isArray(data.email_editions)) data.email_editions = [];
   data.email_editions = upsertEmailEdition(data.email_editions, next);
-  await saveStore(data);
+  await saveStore(data, { publicSnapshots: "email" });
   return next;
 }
 
@@ -1190,15 +1224,8 @@ export async function markEmailLetterSent(
     ...(data.email_letter_sends ?? {}),
     [date]: record,
   };
-  await saveStore(data);
-  // Dedicated email archive warm — survives a skipped/failed full snapshot
-  // rebuild so /email/YYYY-MM-DD matches a live send.
-  try {
-    const { writeEmailPublicSnapshots } = await import("@/lib/public-snapshots");
-    await writeEmailPublicSnapshots(data);
-  } catch {
-    // Best-effort; dated page can still heal from app_data.email_editions.
-  }
+  // Send marker is letter-only — do not rematch the homepage bay.
+  await saveStore(data, { publicSnapshots: "email" });
 }
 
 /** Cheap read: Nick-only preview key (does not imply public send). */
@@ -1246,13 +1273,7 @@ export async function markEmailLetterPreviewed(
     ...(data.email_letter_previews ?? {}),
     [date]: record,
   };
-  await saveStore(data);
-  try {
-    const { writeEmailPublicSnapshots } = await import("@/lib/public-snapshots");
-    await writeEmailPublicSnapshots(data);
-  } catch {
-    // Best-effort preview archive warm.
-  }
+  await saveStore(data, { publicSnapshots: "email" });
 }
 
 /**
@@ -1272,7 +1293,8 @@ export async function clearEmailLetterPreview(date: string): Promise<void> {
   const next = { ...(data.email_letter_previews ?? {}) };
   delete next[date];
   data.email_letter_previews = next;
-  await saveStore(data);
+  // Preview marker is not public — skip snapshot rebuild entirely.
+  await saveStore(data, { publicSnapshots: "none" });
 }
 
 function morningLetterOneOffKvKey(date: string): string {
@@ -1329,7 +1351,7 @@ export async function markEmailOneOffSent(
   }
   const data = await loadStore();
   data.email_one_off_sends = { ...(data.email_one_off_sends ?? {}), [date]: rec };
-  await saveStore(data);
+  await saveStore(data, { publicSnapshots: "none" });
   return emails;
 }
 
