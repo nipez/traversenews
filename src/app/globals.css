@@ -807,6 +807,15 @@ a:hover {
   color: var(--terracotta);
 }
 
+.lead-kicker-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lead-kicker-link:hover {
+  text-decoration: underline;
+}
+
 .lead-hed {
   margin-top: 0.65rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
@@ -1999,6 +2008,56 @@ a:hover {
 .signup-banner-more a:hover {
   color: var(--paper);
   text-decoration: underline;
+}
+
+.schools-rail-card {
+  margin: 0 0 1.35rem;
+  padding: 0 0 1.15rem;
+  border-bottom: 1px solid #c8ba9a;
+}
+
+.schools-rail-kicker {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2a6f6c;
+}
+
+.schools-rail-hed {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #1c1712;
+}
+
+.schools-rail-dek {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #52493c;
+}
+
+.schools-rail-more {
+  display: inline-block;
+  margin-top: 0.65rem;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2a6f6c;
+  text-decoration: none;
+}
+
+.schools-rail-more:hover {
+  text-decoration: underline;
+  color: #1c1712;
 }
 
 .home-rail-signup {
@@ -3553,6 +3612,25 @@ a:hover {
   max-width: none;
 }
 
+.schools-intro {
+  margin: 0 0 1.5rem;
+  max-width: 40rem;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  color: #3a342c;
+}
+
+.schools-intro a {
+  color: #2a6f6c;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.schools-intro a:hover {
+  color: #1c1712;
+}
+
 .schools-closings,
 .schools-breaks {
   margin: 0 0 2rem;
@@ -4743,6 +4821,15 @@ a:hover {
   display: grid;
   gap: 2rem;
   margin: 0 0 2.5rem;
+}
+
+.sources-group-dek {
+  margin: 0.35rem 0 0.75rem;
+  max-width: 36rem;
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #52493c;
 }
 
 .sources-group-hed {

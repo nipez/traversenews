@@ -5,6 +5,7 @@
 import {
   breadcrumbListJsonLd,
   newsArticleJsonLd,
+  schoolsHubJsonLd,
   siteDefaultImageUrl,
   siteGraphJsonLd,
 } from "../src/lib/json-ld";
@@ -220,6 +221,24 @@ setSite("traverse");
   assert(homeDesc.length <= 155, `home desc under 155 (got ${homeDesc.length})`);
   assert(publicMetaDescriptions().events.includes("Traverse City"), "events desc");
   assert(publicMetaDescriptions().sports.includes("Traverse City"), "sports desc");
+  assert(
+    publicTitleSegments().schools ===
+      "Traverse City Schools: Closings, TCAPS & Area Calendars",
+    "schools title",
+  );
+  assert(
+    publicMetaDescriptions().schools.includes("TCAPS"),
+    "schools desc mentions TCAPS",
+  );
+  const schoolsHub = schoolsHubJsonLd({
+    name: publicTitleSegments().schools,
+    description: publicMetaDescriptions().schools,
+  });
+  assert(schoolsHub["@type"] === "CollectionPage", "schools CollectionPage");
+  assert(
+    schoolsHub.url === "https://traverse.news/schools",
+    "schools hub url",
+  );
 
   const xml = buildSitemapXml({
     stories: [

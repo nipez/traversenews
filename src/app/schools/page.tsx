@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
 import { JsonLd } from "@/components/JsonLd";
 import { MorningScanSignup } from "@/components/MorningScanSignup";
@@ -14,6 +15,7 @@ import { formatShortDate } from "@/lib/dates";
 import {
   breadcrumbListJsonLd,
   faqPageJsonLd,
+  schoolsHubJsonLd,
 } from "@/lib/json-ld";
 import {
   publicMetaDescriptions,
@@ -44,6 +46,8 @@ export default async function SchoolsPage() {
   const snap = await getSchoolsSnapshot();
   const headers = await getSectionHeadersSnapshot();
   const site = getSite();
+  const title = publicTitleSegments().schools;
+  const description = publicMetaDescriptions().schools;
   const closingsState = snap.closings ?? null;
   const { today, closings } = schoolClosingsForDisplay(closingsState);
   const active = today ? (closings?.entries ?? []) : [];
@@ -102,16 +106,32 @@ export default async function SchoolsPage() {
           { name: "Schools", path: "/schools" },
         ])}
       />
+      <JsonLd
+        data={schoolsHubJsonLd({
+          name: title,
+          description,
+        })}
+      />
       <JsonLd data={faqPageJsonLd(faqs)} />
       <SectionHero
         kicker="Parents"
         title="Schools"
         header={headers.headers.schools}
-        dek="Closings and snow days for today, plus Important dates by district — half days, no-school, conferences, spring break, first and last day."
+        dek="TCAPS and Grand Traverse-area closings, snow days, and district calendars — half days, no-school, conferences, and breaks."
       />
       <MorningScanSignup variant="banner" pitch="schools" />
       <div className="about-layout schools-layout">
         <div className="about-essay schools-main">
+          <p className="schools-intro">
+            This is the hub for Traverse City area schools: live snow-day
+            closings when the desk has them, Important dates for TCAPS and
+            nearby districts, and school board / calendar coverage that also
+            shows up in{" "}
+            <Link href="/civic">Civic</Link> and{" "}
+            <Link href="/">today&apos;s paper</Link>. Scroll for today&apos;s
+            closings, then district calendars — full PDFs stay on the
+            districts&apos; sites.
+          </p>
           <SchoolClosingsPanel
             state={closingsState}
             place={site.place}

@@ -19,12 +19,12 @@ export function publicTitleSegments() {
     events: `Events in ${place}`,
     sports: `Prep sports in ${place}`,
     /**
-     * Closings + calendar intent. Traverse SERP title is the long snow-day
-     * query; other sites keep the shorter place form.
+     * Closings + calendar + district hub intent. Traverse SERP title covers
+     * TCAPS / area schools without stuffing; other sites keep the short form.
      */
     schools:
       getSite().id === "traverse"
-        ? "Traverse City School Closings, Snow Days and Calendar"
+        ? "Traverse City Schools: Closings, TCAPS & Area Calendars"
         : `Schools in ${place}`,
     civic: `Civic calendar · ${place}`,
     shows: `Movies & theatre · ${place}`,
@@ -57,7 +57,7 @@ export function publicMetaDescriptions() {
     sports: `Prep sports and area athletics in ${place} — this week's games plus headlines from local sports desks.`,
     schools:
       getSite().id === "traverse"
-        ? "Are Traverse City schools closed today? Live TCAPS and area snow-day closings, plus district calendars, spring break, and half days on traverse.news."
+        ? "Are Traverse City schools closed today? Live TCAPS and Grand Traverse-area snow-day closings, district calendars, half days, and school board coverage on traverse.news."
         : `Important school dates in ${place}: half days, no-school days, conferences, and breaks by district.`,
     civic: `City and county meetings in ${place} — agendas and civic calendar listings on ${mark}.`,
     shows: `Movies and live theatre showtimes in ${place}, grouped by venue on ${mark}.`,

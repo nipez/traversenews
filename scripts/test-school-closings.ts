@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { buildSchoolsFaqItems } from "../src/components/SchoolsFaq";
-import { faqPageJsonLd } from "../src/lib/json-ld";
+import { faqPageJsonLd, schoolsHubJsonLd } from "../src/lib/json-ld";
 import {
   publicMetaDescriptions,
   publicTitleSegments,
@@ -20,6 +20,7 @@ import {
 import { createSeedData } from "../src/lib/data/seed";
 import { resetSeedCatalog } from "../src/lib/data/store";
 import { resetSiteCache } from "../src/lib/sites";
+import { buildSitemapXml } from "../src/lib/sitemap";
 
 function setSite(id: string) {
   process.env.SITE_ID = id;
@@ -35,11 +36,25 @@ setSite("traverse");
   const t = publicTitleSegments();
   assert.equal(
     t.schools,
-    "Traverse City School Closings, Snow Days and Calendar",
+    "Traverse City Schools: Closings, TCAPS & Area Calendars",
   );
+  assert.ok(t.schools.length <= 60, `schools title under 60 (got ${t.schools.length})`);
   const d = publicMetaDescriptions().schools;
   assert.match(d, /closed today/i);
-  assert.match(d, /TCAPS|snow/i);
+  assert.match(d, /TCAPS/i);
+  assert.match(d, /Grand Traverse|school board/i);
+  assert.match(d, /snow|closing/i);
+
+  const hub = schoolsHubJsonLd({
+    name: t.schools,
+    description: d,
+  });
+  assert.equal(hub["@type"], "CollectionPage");
+  assert.equal(hub.url, "https://traverse.news/schools");
+  assert.match(String(hub.description), /TCAPS/i);
+
+  const xml = buildSitemapXml({});
+  assert.ok(xml.includes("https://traverse.news/schools"), "sitemap /schools");
 }
 
 {
@@ -171,6 +186,7 @@ setSite("traverse");
   });
   assert.ok(faqs.some((f) => /closed today/i.test(f.question)));
   assert.ok(faqs.some((f) => /spring break/i.test(f.question)));
+  assert.ok(faqs.some((f) => /school board/i.test(f.question)));
   const ld = faqPageJsonLd(faqs);
   assert.equal(ld["@type"], "FAQPage");
   assert.ok(Array.isArray(ld.mainEntity));

@@ -37,6 +37,10 @@ export function buildSchoolsFaqItems(input: {
       question: `Where do I find ${place} school closings and snow days?`,
       answer: `This page lists today’s desk-reported closings for TCAPS and nearby districts when we have them, plus Important dates (half days, no-school days, conferences, and breaks) by district. For storm mornings, also watch your district’s text alerts and the 9&10 / UpNorthLive closings pages.`,
     },
+    {
+      question: `Where is Grand Traverse-area school board coverage?`,
+      answer: `School board meetings and related civic notices land on our Civic calendar when the district or county posts them. Closings, half days, and academic calendars stay on this Schools page so parents can check one hub.`,
+    },
   ];
 }
 

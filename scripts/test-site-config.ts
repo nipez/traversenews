@@ -351,7 +351,7 @@ setSite("traverse");
   assert(t.events === "Events in Traverse City", "TC events title");
   assert(t.sports === "Prep sports in Traverse City", "TC sports title");
   assert(
-    t.schools === "Traverse City School Closings, Snow Days and Calendar",
+    t.schools === "Traverse City Schools: Closings, TCAPS & Area Calendars",
     "TC schools title",
   );
   assert(t.civic === "Civic calendar · Traverse City", "TC civic title");

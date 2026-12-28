@@ -165,6 +165,15 @@ export default function SourcesPage() {
             {groups.map((group) => (
               <section key={group.id} className="sources-group">
                 <h2 className="sources-group-hed">{group.title}</h2>
+                {group.id === "schools" ? (
+                  <p className="sources-group-dek">
+                    Closings, snow days, and district calendars live on{" "}
+                    <Link href="/schools" className="sources-inline-link">
+                      Schools
+                    </Link>
+                    . Official calendars below.
+                  </p>
+                ) : null}
                 <ul className="sources-group-list">
                   {group.links.map((link) => (
                     <li key={`${group.id}-${link.href}`}>

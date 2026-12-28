@@ -63,24 +63,50 @@ setSite("traverse");
     "Northern Express profiled",
   );
 
-  // Cadillac News is not in live seed — must not be profiled.
+  // Cadillac News / Manistee are curated regional profiles (not live seed).
   assert.ok(
     !seed.sources.some((s) => /cadillac/i.test(s.name)),
     "Cadillac News must not be in Traverse seed",
   );
   assert.ok(
-    !NEWS_OUTLET_PROFILES.some((p) => /cadillac/i.test(p.name)),
-    "Cadillac News must not be profiled",
+    !seed.sources.some((s) => /manistee/i.test(s.name)),
+    "Manistee News Advocate must not be in Traverse seed",
+  );
+  assert.ok(
+    NEWS_OUTLET_PROFILES.some((p) => /cadillac news/i.test(p.name)),
+    "Cadillac News profiled",
+  );
+  assert.ok(
+    NEWS_OUTLET_PROFILES.some((p) => /manistee news advocate/i.test(p.name)),
+    "Manistee News Advocate profiled",
   );
 
-  // TC Business News is Off — excluded.
+  // TC Business News is Off in Desk pulls but still profiled (directory-only).
   const tcbn = byId.get("src_tcbn");
   assert.equal(tcbn?.enabled, false, "TCBN disabled");
+  const tcbnProfile = NEWS_OUTLET_PROFILES.find((p) => p.sourceId === "src_tcbn");
+  assert.ok(tcbnProfile?.includeWhenDisabled, "TCBN includeWhenDisabled");
+  assert.equal(tcbnProfile?.homepage, tcbn?.homepage, "TCBN homepage matches seed");
+
   const active = getActiveNewsOutletProfiles(seed.sources);
   assert.ok(
-    !active.some((p) => p.sourceId === "src_tcbn"),
-    "TCBN not in active profiles",
+    active.some((p) => p.sourceId === "src_tcbn"),
+    "TCBN in active profiles",
   );
+  assert.ok(
+    active.some((p) => /cadillac news/i.test(p.name)),
+    "Cadillac News in active profiles",
+  );
+  assert.ok(
+    active.some((p) => /manistee news advocate/i.test(p.name)),
+    "Manistee in active profiles",
+  );
+
+  // 13 local seed-backed/profiled + Cadillac + Manistee + TCBN = 16 local,
+  // plus Michigan Advance statewide → 17 primary profiles.
+  assert.equal(active.length, 17, "17 primary profiled outlets");
+  assert.equal(localNewsProfiles(active).length, 16, "16 local profiles");
+  assert.equal(statewideNewsProfiles(active).length, 1, "1 statewide");
 
   const check = directoryExcludesDisabledAndAggregators(seed.sources);
   assert.equal(check.ok, true, check.reasons.join("; "));
@@ -112,6 +138,21 @@ setSite("traverse");
     active.find((p) => p.sourceId === "src_ticker")?.paywall,
     "free",
     "Ticker free",
+  );
+  assert.equal(
+    active.find((p) => /cadillac news/i.test(p.name))?.paywall,
+    "metered",
+    "Cadillac News metered",
+  );
+  assert.equal(
+    active.find((p) => /manistee/i.test(p.name))?.paywall,
+    "metered",
+    "Manistee metered",
+  );
+  assert.equal(
+    active.find((p) => p.sourceId === "src_tcbn")?.paywall,
+    "subscription",
+    "TCBN subscription",
   );
 
   // Compact groups from enabled seed beats.
@@ -160,6 +201,18 @@ setSite("traverse");
     orgs.every((o) => typeof o.url === "string" && !("logo" in o)),
     "no outlet logos in schema",
   );
+  assert.ok(
+    orgs.some((o) => o.name === "Cadillac News"),
+    "Cadillac News in schema",
+  );
+  assert.ok(
+    orgs.some((o) => o.name === "Manistee News Advocate"),
+    "Manistee in schema",
+  );
+  assert.ok(
+    orgs.some((o) => o.name === "Traverse City Business News"),
+    "TCBN in schema",
+  );
 
   const listOnly = sourcesItemListJsonLd([
     { name: "The Ticker", url: "https://www.traverseticker.com" },
@@ -198,6 +251,10 @@ setSite("traverse");
   assert.ok(
     xml.includes("https://traverse.news/sources"),
     "sitemap has /sources",
+  );
+  assert.ok(
+    xml.includes("https://traverse.news/schools"),
+    "sitemap has /schools",
   );
 }
 

@@ -4,6 +4,7 @@ import { CivicList } from "@/components/CivicList";
 import { LeadStory } from "@/components/LeadStory";
 import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
+import { SchoolsRailCard } from "@/components/SchoolsRailCard";
 import { TonightBlock } from "@/components/TonightBlock";
 import { getHomepageData } from "@/lib/queries";
 
@@ -42,6 +43,7 @@ export default async function HomePage() {
             <MorningScanSignup variant="teal" pitch="home" />
           </div>
           <AlertsStrip items={alerts} />
+          <SchoolsRailCard />
           <TonightBlock events={weekendEvents} limit={4} />
           <CivicList
             events={civic}

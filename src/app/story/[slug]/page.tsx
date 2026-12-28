@@ -95,7 +95,15 @@ export default async function StoryPage({ params }: Props) {
           {section ? (
             <div className="lead-kicker-row">
               <span className="lead-sq" aria-hidden />
-              <p className="lead-kicker">{section}</p>
+              <p className="lead-kicker">
+                {/^schools?$/i.test(section) ? (
+                  <Link href="/schools" className="lead-kicker-link">
+                    {section}
+                  </Link>
+                ) : (
+                  section
+                )}
+              </p>
             </div>
           ) : null}
           <h1 className="story-hed">{story.title}</h1>
@@ -104,6 +112,12 @@ export default async function StoryPage({ params }: Props) {
             {dateline}
             {readMins ? ` · ${readMins} min read` : null}
           </p>
+          {/^schools?$/i.test(section ?? "") ? (
+            <p className="story-results-link">
+              Schools ·{" "}
+              <Link href="/schools">Closings &amp; calendars</Link>
+            </p>
+          ) : null}
           {eventName && eventKey ? (
             <p className="story-results-link">
               Results ·{" "}

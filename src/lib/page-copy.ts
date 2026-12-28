@@ -31,7 +31,7 @@ That is the whole vision: be the one tab that covers Traverse City and the towns
 
 **Today** is the paper. A traverse.news original leads when we have published one. Under that, Around the bay is other desks — Record-Eagle, the Ticker, IPR, 9&10, Northern Express, and local orgs.
 
-[Events](/events) is concerts, markets, library programs, and nights out. [Civic](/civic) is boards and government only. [Schools](/schools) is important district dates — calendars you can trust, not every bake sale. [Sports](/sports) is area games and sports headlines. [Shows](/shows) is movies and live theatre. [Local](/local) is useful outbound directories: where to look when you need a number, a map, or an office. We pull from public listings. If a source does not print a time, we leave it blank.
+[Events](/events) is concerts, markets, library programs, and nights out. [Civic](/civic) is boards and government only. [Schools](/schools) is important district dates — calendars you can trust, not every bake sale. [Sports](/sports) is area games and sports headlines. [Shows](/shows) is movies and live theatre. [Local](/local) is useful outbound directories: where to look when you need a number, a map, or an office. [Sources](/sources) is the newsroom directory — newspapers, TV, radio, and local sites we read, with paywall notes. We pull from public listings. If a source does not print a time, we leave it blank.
 
 [Alerts](/alerts) is official only: crashes, outages, closures, and warnings.
 

@@ -175,6 +175,33 @@ export function faqPageJsonLd(
   };
 }
 
+/**
+ * CollectionPage hub for /schools — closings, calendars, and district dates.
+ * Name/description must match on-page copy; never invent closings here.
+ */
+export function schoolsHubJsonLd(opts: {
+  name: string;
+  description: string;
+  path?: string;
+}) {
+  const origin = siteOrigin();
+  const path = opts.path ?? "/schools";
+  const url = `${origin}${path.startsWith("/") ? path : `/${path}`}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${url}#webpage`,
+    name: opts.name,
+    description: opts.description,
+    url,
+    isPartOf: { "@id": `${origin}/#website` },
+    about: {
+      "@type": "Thing",
+      name: `${getSite().place} area schools`,
+    },
+  };
+}
+
 export type NewsMediaOrgInput = {
   name: string;
   url: string;

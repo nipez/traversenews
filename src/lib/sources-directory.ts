@@ -2,9 +2,10 @@
  * Public /sources directory — Traverse City news outlet profiles + compact
  * grouped link lists derived from the Traverse seed catalog.
  *
- * Editorial: no ratings, no logos, no invented outlets. Disabled Desk sources
- * (e.g. Traverse City Business News) and competing aggregators (dailywise)
- * are never listed. Cadillac News is omitted — it is not in the live seed.
+ * Editorial: no ratings, no logos, no invented outlets. Competing aggregators
+ * (dailywise) are never listed. Curated regional desks (Cadillac News,
+ * Manistee News Advocate) and directory-only profiles (TC Business News —
+ * Desk Off for pulls) may appear even when not in the live enabled seed.
  */
 import { createTraverseSeedData } from "@/lib/data/seed";
 import type { Source } from "@/lib/types";
@@ -17,7 +18,10 @@ export type PaywallKind =
   | "subscription";
 
 export type NewsOutletProfile = {
-  /** Seed source id when the outlet is in the Desk catalog; null for curated statewide. */
+  /**
+   * Seed source id when the outlet is in the Desk catalog; null for curated
+   * statewide or regional desks not in the live seed.
+   */
   sourceId: string | null;
   name: string;
   homepage: string;
@@ -30,6 +34,11 @@ export type NewsOutletProfile = {
   paywallLabel: string;
   howWeUse: string;
   section: "local" | "statewide";
+  /**
+   * Keep on the public directory even when the matching seed row is Off
+   * (e.g. hard-paywall eyes-only desks we still profile).
+   */
+  includeWhenDisabled?: boolean;
 };
 
 /** Visible on every profile — keep in sync when re-checking walls. */
@@ -223,6 +232,49 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     section: "local",
   },
   {
+    sourceId: "src_tcbn",
+    name: "Traverse City Business News",
+    homepage: "https://www.tcbusinessnews.com/",
+    type: "Print",
+    coverage: "Traverse City business and nonprofits",
+    primaryBeat: "Local business",
+    frequency: "Monthly (print + web)",
+    paywall: "subscription",
+    paywallLabel: "Subscription paywall",
+    howWeUse:
+      "Eyes Only Media business desk. Hard paywall — left Off in Desk pulls; profiled here so readers know the shop. Headline and link only when a story reaches the bay.",
+    section: "local",
+    includeWhenDisabled: true,
+  },
+  {
+    sourceId: null,
+    name: "Cadillac News",
+    homepage: "https://www.cadillacnews.com",
+    type: "Print",
+    coverage: "Cadillac and Wexford / Osceola / Missaukee counties",
+    primaryBeat: "Regional news",
+    frequency: "Daily (print + web)",
+    paywall: "metered",
+    paywallLabel: "Metered paywall",
+    howWeUse:
+      "Regional coverage south of the bay. Headline and short dek only when a Cadillac-area story rounds out the morning letter or homepage bay — never the paywalled body.",
+    section: "local",
+  },
+  {
+    sourceId: null,
+    name: "Manistee News Advocate",
+    homepage: "https://www.manisteenews.com/",
+    type: "Print",
+    coverage: "Manistee County and Lake Michigan shoreline",
+    primaryBeat: "County news",
+    frequency: "Daily (print + web)",
+    paywall: "metered",
+    paywallLabel: "Metered paywall",
+    howWeUse:
+      "Manistee County coverage when a shoreline story reaches the bay mix — headline and link only.",
+    section: "local",
+  },
+  {
     sourceId: null,
     name: "Michigan Advance",
     homepage: "https://michiganadvance.com/",
@@ -238,10 +290,11 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
   },
 ];
 
-/** Source ids that must never appear on the public directory. */
-export const SOURCES_DIRECTORY_BLOCKLIST = new Set([
-  "src_tcbn", // Traverse City Business News — Desk Off (paywall)
-]);
+/**
+ * Source ids that must never appear on the public directory (compact groups
+ * or profiles). Empty for now — TCBN is profiled with includeWhenDisabled.
+ */
+export const SOURCES_DIRECTORY_BLOCKLIST = new Set<string>([]);
 
 /** Competing aggregators never listed (not in seed; guard for future adds). */
 export const SOURCES_DIRECTORY_BLOCKED_HOSTS = [
@@ -340,18 +393,22 @@ export function getSourcesLinkGroups(
   return groups;
 }
 
-/** Profiles that still match an enabled seed row (or curated statewide). */
+/**
+ * Profiles that still match an enabled seed row, a directory-only (disabled)
+ * seed row marked includeWhenDisabled, or a curated outlet (null sourceId).
+ */
 export function getActiveNewsOutletProfiles(
   sources: Source[] = createTraverseSeedData().sources,
 ): NewsOutletProfile[] {
   const byId = new Map(sources.map((s) => [s.id, s]));
   return NEWS_OUTLET_PROFILES.filter((profile) => {
     if (isBlockedHost(profile.homepage)) return false;
-    if (!profile.sourceId) return true; // curated statewide
+    if (!profile.sourceId) return true; // curated statewide / regional
     if (SOURCES_DIRECTORY_BLOCKLIST.has(profile.sourceId)) return false;
     const seed = byId.get(profile.sourceId);
     if (!seed) return false;
-    return seed.enabled;
+    if (seed.enabled) return true;
+    return Boolean(profile.includeWhenDisabled);
   });
 }
 
@@ -367,35 +424,34 @@ export function statewideNewsProfiles(
   return profiles.filter((p) => p.section === "statewide");
 }
 
-/** Assert helpers for tests — disabled / blocked outlets must stay out. */
+/**
+ * Assert helpers for tests — aggregators stay out; disabled seed profiles
+ * appear only when marked includeWhenDisabled; compact groups never list
+ * disabled desks.
+ */
 export function directoryExcludesDisabledAndAggregators(
   sources: Source[] = createTraverseSeedData().sources,
 ): { ok: boolean; reasons: string[] } {
   const reasons: string[] = [];
   const profiles = getActiveNewsOutletProfiles(sources);
   const groups = getSourcesLinkGroups(sources);
-  const allNames = [
-    ...profiles.map((p) => p.name),
-    ...groups.flatMap((g) => g.links.map((l) => l.name)),
-  ];
   const allHrefs = [
     ...profiles.map((p) => p.homepage),
     ...groups.flatMap((g) => g.links.map((l) => l.href)),
   ];
 
-  if (allNames.some((n) => /business news/i.test(n))) {
-    reasons.push("Traverse City Business News must not appear");
-  }
   if (allHrefs.some((h) => /dailywise\.com/i.test(h))) {
     reasons.push("dailywise.com must not appear");
   }
-  if (profiles.some((p) => /cadillac news/i.test(p.name))) {
-    reasons.push("Cadillac News is not in live seed — omit from profiles");
+  for (const g of groups) {
+    if (g.links.some((l) => /business news/i.test(l.name))) {
+      reasons.push("TCBN must not appear in compact groups");
+    }
   }
   for (const p of profiles) {
     if (!p.sourceId) continue;
     const seed = sources.find((s) => s.id === p.sourceId);
-    if (seed && !seed.enabled) {
+    if (seed && !seed.enabled && !p.includeWhenDisabled) {
       reasons.push(`Profile ${p.sourceId} is disabled in seed`);
     }
   }
