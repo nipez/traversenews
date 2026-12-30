@@ -263,7 +263,7 @@ setSite("traverse");
   assert(xml.includes("https://traverse.news/sports"), "section sports");
   assert(xml.includes("https://traverse.news/alerts"), "section alerts");
   assert(xml.includes("https://traverse.news/sources"), "section sources");
-  assert(xml.includes("https://traverse.news/search"), "section search");
+  assert(!xml.includes("https://traverse.news/search"), "search excluded from sitemap");
   assert(
     xml.includes("https://traverse.news/story/sample-original"),
     "published original",

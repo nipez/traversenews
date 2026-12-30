@@ -38,7 +38,6 @@ const STATIC_PATHS = [
   "/email",
   "/email/archive",
   "/tips",
-  "/search",
 ] as const;
 
 /** Cap dated email archive URLs so a thin archive does not dominate the map. */
