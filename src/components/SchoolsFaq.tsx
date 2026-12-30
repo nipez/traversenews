@@ -18,7 +18,7 @@ export function buildSchoolsFaqItems(input: {
 
   const closedToday = hasLiveClosings
     ? `Today’s closings: ${closingSummary}. Scroll up for the closings list.`
-    : `No closings are listed here for today. Check the Closings & snow days strip at the top of this page, your district’s parent alerts, and the 9&10 / UpNorthLive closings lists.`;
+    : `Today’s closings have not been checked yet. Check the Closings & snow days strip at the top of this page, your district’s parent alerts, and the 9&10 / UpNorthLive closings lists.`;
 
   const spring = springBreakHint
     ? springBreakHint

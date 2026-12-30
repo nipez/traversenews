@@ -35,7 +35,7 @@ export const SIGNUP_PITCHES = {
   },
   sources: {
     hed: "All of these, one email",
-    dek: "We read the local desks — you get one free morning scan at 8am.",
+    dek: "We read the local newsrooms — you get one free morning scan at 8am.",
   },
   archive: {
     hed: "Get this every morning",

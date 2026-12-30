@@ -4941,6 +4941,11 @@ a:hover {
   max-width: none;
 }
 
+.sources-section,
+.sources-group {
+  scroll-margin-top: 1.25rem;
+}
+
 .sources-jump {
   display: flex;
   flex-wrap: wrap;
@@ -5222,6 +5227,10 @@ a:hover {
   text-decoration: none;
 }
 
+.sources-group-list a span[aria-hidden] {
+  white-space: nowrap;
+}
+
 .sources-group-list a:hover {
   color: var(--teal);
   text-decoration: underline;
@@ -5231,6 +5240,12 @@ a:hover {
 .site-shell:has(.sources-main) .stage {
   background-color: #f4edde;
   color-scheme: only light;
+}
+
+@media (max-width: 959px) {
+  .sources-signup-end {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {

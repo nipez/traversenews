@@ -292,6 +292,10 @@ setSite("traverse");
   assert.match(springFaq!.answer, /TCAPS/);
   assert.match(springFaq!.answer, /Spring Recess/i);
   assert.doesNotMatch(springFaq!.answer, /GTACS/);
+
+  const closedFaq = faqs.find((f) => /closed today/i.test(f.question));
+  assert.ok(closedFaq);
+  assert.match(closedFaq!.answer, /not been checked yet/i);
 }
 
 {

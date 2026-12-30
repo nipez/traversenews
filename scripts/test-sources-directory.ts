@@ -308,6 +308,7 @@ setSite("traverse");
     1,
     "sources page keeps one compact signup banner",
   );
+  assert.match(sourcesPage, /sources-signup-end/);
   for (const jargon of SOURCES_PUBLIC_JARGON) {
     assert.equal(
       sourcesPage.includes(jargon),

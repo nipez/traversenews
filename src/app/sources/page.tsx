@@ -189,7 +189,7 @@ export default function SourcesPage() {
                         rel="noopener noreferrer"
                       >
                         {link.name}
-                        <span aria-hidden> ↗</span>
+                        <span aria-hidden>{"\u00A0↗"}</span>
                       </a>
                     </li>
                   ))}
@@ -198,11 +198,13 @@ export default function SourcesPage() {
             ))}
           </div>
 
-          <MorningScanSignup
-            variant="sources-banner"
-            pitch="sources"
-            headline="Get all of these in one email every morning"
-          />
+          <div className="sources-signup-end">
+            <MorningScanSignup
+              variant="sources-banner"
+              pitch="sources"
+              headline="Get all of these in one email every morning"
+            />
+          </div>
         </div>
         <DeskRail active="/sources" signupPitch="sources" />
       </div>
