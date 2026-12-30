@@ -1,48 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { NavSearch } from "@/components/NavSearch";
+import { NavInkBar } from "@/components/NavInkBar";
 import { Wordmark } from "@/components/Wordmark";
 import { formatHeaderDate } from "@/lib/dates";
 import { getSite, siteWordmark } from "@/lib/sites";
-
-const NAV = [
-  { href: "/", label: "Today" },
-  { href: "/events", label: "Events" },
-  { href: "/civic", label: "Civic" },
-  { href: "/schools", label: "Schools" },
-  { href: "/sports", label: "Sports" },
-  { href: "/shows", label: "Shows" },
-] as const;
-
-function NavInkBar({ active }: { active: string }) {
-  return (
-    <div className="nav-ink-bar">
-      <div className="nav-ink-bar-inner">
-        <nav className="nav-links" aria-label="Primary">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={
-                active === item.href
-                  ? "nav-link nav-link-active-chip"
-                  : "nav-link"
-              }
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="nav-ink-actions">
-          <NavSearch siteName={siteWordmark()} />
-          <Link href="/email" className="btn-email">
-            Morning email
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function SiteHeader({
   active = "/",
@@ -107,7 +68,7 @@ export function SiteHeader({
           </div>
         </div>
 
-        <NavInkBar active={active} />
+        <NavInkBar active={active} siteName={siteWordmark()} />
       </header>
     );
   }
@@ -119,7 +80,7 @@ export function SiteHeader({
           <Wordmark />
         </Link>
       </div>
-      <NavInkBar active={active} />
+      <NavInkBar active={active} siteName={siteWordmark()} />
     </header>
   );
 }

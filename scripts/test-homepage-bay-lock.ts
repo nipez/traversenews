@@ -407,6 +407,23 @@ assert.ok(
   edition.around.some((c) => /FEMA|flood/i.test(c.title)),
   "edition snapshot prefers flood aid hard news",
 );
+assert.deepEqual(
+  edition.around.map((c) => c.url),
+  home.around.map((c) => c.url),
+  "unlocked edition Around matches homepage mixer URLs",
+);
+assert.ok(
+  edition.around.length <= HOME_AROUND_TARGET_MAX,
+  `unlocked edition bay caps at homepage max ${HOME_AROUND_TARGET_MAX}`,
+);
+assert.ok(
+  !edition.around.some((c) =>
+    /lovina|5loaves2fish|metz township|fatal crash|boil water|critically injured|power outage|road closed/i.test(
+      c.title,
+    ),
+  ),
+  "unlocked edition auto bay drops food columns, house fire, fatal/critical crashes, and alert wire",
+);
 
 // Desk lock: custom short slate wins on homepage + edition rebuild/pull path.
 const deskAround: EditionStoryCard[] = [

@@ -32,6 +32,7 @@ export type NewsOutletProfile = {
   paywall: PaywallKind;
   /** Short display label for the paywall field. */
   paywallLabel: string;
+  /** One reader-facing sentence for the public directory card. */
   howWeUse: string;
   section: "local" | "statewide";
   /**
@@ -60,7 +61,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Primary local wire for daily headlines in the morning letter and homepage bay.",
+      "Daily local news and civic coverage for Traverse City and Grand Traverse County.",
     section: "local",
   },
   {
@@ -74,7 +75,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "metered",
     paywallLabel: "Metered paywall",
     howWeUse:
-      "Headlines and short dek only for the morning letter and bay — never the paywalled body.",
+      "The daily newspaper for Traverse City and northwest Michigan; some stories ask for a subscription.",
     section: "local",
   },
   {
@@ -88,7 +89,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Regional and statewide stories that round out the morning letter and homepage bay.",
+      "Public radio news for northwest Michigan, on the air and online.",
     section: "local",
   },
   {
@@ -102,7 +103,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Breaking and regional headlines for the morning letter and homepage bay.",
+      "Regional TV news for northern lower Michigan, including Traverse City.",
     section: "local",
   },
   {
@@ -116,7 +117,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Local TV headlines capped on Around the bay so one wire does not dominate the mix.",
+      "Local television news for the Traverse City viewing area.",
     section: "local",
   },
   {
@@ -130,7 +131,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "subscription",
     paywallLabel: "Subscription paywall",
     howWeUse:
-      "County headlines for the morning letter and bay; link out for the full story.",
+      "Weekly county news and civic coverage for Leelanau County.",
     section: "local",
   },
   {
@@ -144,7 +145,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Peninsula coverage that fills in the morning letter and homepage bay.",
+      "Community news for the Old Mission Peninsula.",
     section: "local",
   },
   {
@@ -158,7 +159,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Western Leelanau headlines for the morning letter and homepage bay.",
+      "Community news for Glen Arbor and western Leelanau County.",
     section: "local",
   },
   {
@@ -172,7 +173,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free (print / PDF editions)",
     howWeUse:
-      "Weekly community headlines pulled as headline and link for the letter and bay.",
+      "Weekly community news for Elk Rapids and the Antrim County shoreline.",
     section: "local",
   },
   {
@@ -186,7 +187,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "subscription",
     paywallLabel: "Subscription paywall",
     howWeUse:
-      "Benzie headlines for regional coverage in the morning letter and bay.",
+      "County news for Benzie County.",
     section: "local",
   },
   {
@@ -200,7 +201,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Independent Benzie coverage that supplements the morning letter and bay.",
+      "Independent community news for Frankfort, Beulah, and western Benzie.",
     section: "local",
   },
   {
@@ -214,7 +215,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Antrim County headlines for the morning letter and homepage bay.",
+      "Weekly county news for Antrim County.",
     section: "local",
   },
   {
@@ -228,7 +229,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Arts and weekly features that feed the letter and events-adjacent coverage.",
+      "Weekly arts, culture, and feature reporting for Traverse City and northern Michigan.",
     section: "local",
   },
   {
@@ -242,7 +243,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "subscription",
     paywallLabel: "Subscription paywall",
     howWeUse:
-      "Eyes Only Media business desk. Hard paywall — left Off in Desk pulls; profiled here so readers know the shop. Headline and link only when a story reaches the bay.",
+      "Monthly business and nonprofit coverage for Traverse City; most stories require a subscription.",
     section: "local",
     includeWhenDisabled: true,
   },
@@ -257,7 +258,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "metered",
     paywallLabel: "Metered paywall",
     howWeUse:
-      "Regional coverage south of the bay. Headline and short dek only when a Cadillac-area story rounds out the morning letter or homepage bay — never the paywalled body.",
+      "Daily news for Cadillac and Wexford, Osceola, and Missaukee counties.",
     section: "local",
   },
   {
@@ -271,7 +272,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "metered",
     paywallLabel: "Metered paywall",
     howWeUse:
-      "Manistee County coverage when a shoreline story reaches the bay mix — headline and link only.",
+      "Daily news for Manistee County and the Lake Michigan shoreline.",
     section: "local",
   },
   {
@@ -285,7 +286,7 @@ export const NEWS_OUTLET_PROFILES: NewsOutletProfile[] = [
     paywall: "free",
     paywallLabel: "Free",
     howWeUse:
-      "Statewide context when a Michigan story matters for readers up north.",
+      "Statewide Michigan politics and policy, useful when a Lansing story matters up north.",
     section: "statewide",
   },
 ];
@@ -423,6 +424,32 @@ export function statewideNewsProfiles(
 ): NewsOutletProfile[] {
   return profiles.filter((p) => p.section === "statewide");
 }
+
+/** Public pill: Free, or Paywalled for metered and subscription walls. */
+export function outletPaywallBadge(paywall: PaywallKind): "Free" | "Paywalled" {
+  return paywall === "free" ? "Free" : "Paywalled";
+}
+
+/** Public pill: Daily / Weekly / Monthly, else the first frequency word. */
+export function outletFrequencyBadge(frequency: string): string {
+  const head = frequency.trim().split(/[\s(/]/)[0] ?? "";
+  if (/^daily$/i.test(head)) return "Daily";
+  if (/^weekly$/i.test(head)) return "Weekly";
+  if (/^monthly$/i.test(head)) return "Monthly";
+  if (/^regular$/i.test(head)) return "Regular";
+  return head || frequency;
+}
+
+/** Strings that must never appear in public /sources copy. */
+export const SOURCES_PUBLIC_JARGON = [
+  "Active desks from our catalog",
+  "left Off in Desk pulls",
+  "profiled here so readers know the shop",
+  "never the paywalled body",
+  "Desk pulls",
+  "homepage bay",
+  "Eyes Only",
+] as const;
 
 /**
  * Assert helpers for tests — aggregators stay out; disabled seed profiles

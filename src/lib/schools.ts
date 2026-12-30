@@ -61,6 +61,12 @@ const IMPORTANT_SCHOOL_MARKERS = [
   "inservice",
   "first day",
   "last day",
+  "return to school",
+  "classes resume",
+  "school resumes",
+  "schools resume",
+  "students return",
+  "back to school",
   "graduation",
   "commencement",
   "exam day",
@@ -126,6 +132,12 @@ export function isImportantSchoolDate(title: string): boolean {
   if (
     /\b(first|last)\s+day\b/.test(t) &&
     /\b(school|class|classes|students)\b/.test(t)
+  ) {
+    return true;
+  }
+  if (
+    /\b(classes|school|schools|students)\s+resume/.test(t) ||
+    /\bresume\s+(classes|school)\b/.test(t)
   ) {
     return true;
   }

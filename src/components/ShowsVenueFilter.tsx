@@ -8,8 +8,17 @@ import {
   formatShowDateRange,
   parseEventStartsAt,
 } from "@/lib/dates";
-import { venuesPresentInListings } from "@/lib/shows";
+import {
+  collapseShowRuns,
+  isCinemaShowSource,
+  normalizeShowTitle,
+  venuesPresentInListings,
+  type CollapsedShowRun,
+} from "@/lib/shows";
 import type { ShowListing } from "@/lib/types";
+
+type TimeTab = "today" | "week" | "later";
+type KindTab = "all" | "movies" | "stage";
 
 function labelFromDayKey(key: string): string {
   const noon = parseEventStartsAt(`${key}T12:00`);
@@ -22,14 +31,21 @@ function labelFromDayKey(key: string): string {
   }).format(d);
 }
 
-function runRange(item: ShowListing): string | null {
-  if (!item.ends_at) return null;
-  if (detroitDayKey(item.ends_at) === detroitDayKey(item.starts_at)) return null;
-  return formatShowDateRange(item.starts_at, item.ends_at);
+function runRange(item: CollapsedShowRun): string | null {
+  const end = item.run_end_at || item.ends_at;
+  if (!end) return null;
+  if (detroitDayKey(end) === detroitDayKey(item.starts_at)) return null;
+  return formatShowDateRange(item.starts_at, end);
 }
 
-function groupByStartDay(items: ShowListing[]) {
-  const groups = new Map<string, ShowListing[]>();
+function listingActiveOnDay(item: ShowListing, dayKey: string): boolean {
+  const start = detroitDayKey(item.starts_at);
+  const end = item.ends_at ? detroitDayKey(item.ends_at) : start;
+  return start <= dayKey && end >= dayKey;
+}
+
+function groupByStartDay(items: CollapsedShowRun[]) {
+  const groups = new Map<string, CollapsedShowRun[]>();
   for (const item of items) {
     const key = detroitDayKey(item.starts_at);
     const list = groups.get(key) ?? [];
@@ -56,12 +72,13 @@ function ShowDay({
       {group.items.map((item) => {
         const d = formatCivicDate(item.starts_at);
         const range = runRange(item);
+        const titleText = normalizeShowTitle(item.title);
         const title = item.url ? (
           <a href={item.url} target="_blank" rel="noopener noreferrer">
-            {item.title}
+            {titleText}
           </a>
         ) : (
-          item.title
+          titleText
         );
         return (
           <li key={item.id} className="civic-agenda-row">
@@ -102,8 +119,8 @@ function ShowAgenda({
 }
 
 /**
- * Sports-style venue chips for /shows. Default = all venues;
- * click filters This week + Coming; click again clears.
+ * /shows: Today | This week | Later, plus Movies / Stage.
+ * Daily cinema rows collapse to a run so the page is not a 17k-pixel wall.
  */
 export function ShowsVenueFilter({
   thisWeek,
@@ -113,43 +130,114 @@ export function ShowsVenueFilter({
   coming: ShowListing[];
 }) {
   const [activeVenue, setActiveVenue] = useState<string | null>(null);
+  const [timeTab, setTimeTab] = useState<TimeTab>("today");
+  const [kindTab, setKindTab] = useState<KindTab>("all");
+  const todayKey = detroitDayKey(new Date());
 
-  const venues = useMemo(
-    () => venuesPresentInListings([...thisWeek, ...coming]),
-    [thisWeek, coming],
+  const all = useMemo(() => [...thisWeek, ...coming], [thisWeek, coming]);
+
+  const venues = useMemo(() => venuesPresentInListings(all), [all]);
+
+  const scoped = useMemo(() => {
+    return all.filter((s) => {
+      if (activeVenue && s.venue !== activeVenue) return false;
+      if (kindTab === "movies" && !isCinemaShowSource(s.source_id)) return false;
+      if (kindTab === "stage" && isCinemaShowSource(s.source_id)) return false;
+      return true;
+    });
+  }, [all, activeVenue, kindTab]);
+
+  const todayListings = useMemo(
+    () => scoped.filter((s) => listingActiveOnDay(s, todayKey)),
+    [scoped, todayKey],
   );
-
-  const scopedThis = useMemo(
+  const weekListings = useMemo(
     () =>
-      activeVenue
-        ? thisWeek.filter((s) => s.venue === activeVenue)
-        : thisWeek,
-    [thisWeek, activeVenue],
+      scoped.filter((s) => {
+        const start = detroitDayKey(s.starts_at);
+        return start >= todayKey && thisWeek.some((w) => w.id === s.id);
+      }),
+    [scoped, thisWeek, todayKey],
   );
-  const scopedComing = useMemo(
-    () =>
-      activeVenue
-        ? coming.filter((s) => s.venue === activeVenue)
-        : coming,
-    [coming, activeVenue],
+  const laterListings = useMemo(
+    () => scoped.filter((s) => coming.some((c) => c.id === s.id)),
+    [scoped, coming],
   );
 
-  const thisGroups = useMemo(
-    () => groupByStartDay(scopedThis),
-    [scopedThis],
-  );
-  const comingGroups = useMemo(
-    () => groupByStartDay(scopedComing),
-    [scopedComing],
+  const visible =
+    timeTab === "today"
+      ? todayListings
+      : timeTab === "week"
+        ? weekListings
+        : laterListings;
+
+  const groups = useMemo(
+    () => groupByStartDay(collapseShowRuns(visible)),
+    [visible],
   );
 
-  const filterEmpty =
-    activeVenue != null &&
-    scopedThis.length === 0 &&
-    scopedComing.length === 0;
+  const filterEmpty = visible.length === 0;
 
   return (
     <>
+      <div
+        className="sports-week-filters shows-time-tabs"
+        role="tablist"
+        aria-label="Show dates"
+      >
+        {(
+          [
+            ["today", "Today"],
+            ["week", "This week"],
+            ["later", "Later"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={timeTab === id}
+            className={
+              timeTab === id
+                ? "sports-week-chip sports-week-chip-on"
+                : "sports-week-chip"
+            }
+            onClick={() => setTimeTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div
+        className="sports-week-filters shows-kind-tabs"
+        role="tablist"
+        aria-label="Movies or stage"
+      >
+        {(
+          [
+            ["all", "All"],
+            ["movies", "Movies"],
+            ["stage", "Stage"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={kindTab === id}
+            className={
+              kindTab === id
+                ? "sports-week-chip sports-week-chip-on"
+                : "sports-week-chip"
+            }
+            onClick={() => setKindTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {venues.length > 0 ? (
         <div
           className="sports-week-filters shows-venue-filters"
@@ -182,29 +270,15 @@ export function ShowsVenueFilter({
       {filterEmpty ? (
         <ul className="civic-agenda">
           <li className="civic-empty">
-            Nothing listed at this venue this week.
+            {timeTab === "today"
+              ? "No movies or plays listed for today."
+              : "Nothing listed for this filter."}
           </li>
         </ul>
       ) : (
-        <>
-          <ul className="civic-agenda">
-            <li className="civic-month-hed">This week</li>
-            <ShowAgenda
-              groups={thisGroups}
-              empty={
-                activeVenue
-                  ? "Nothing listed at this venue this week."
-                  : "No movies or plays this week."
-              }
-            />
-          </ul>
-          {comingGroups.length > 0 ? (
-            <ul className="civic-agenda">
-              <li className="civic-month-hed">Coming up</li>
-              <ShowAgenda groups={comingGroups} />
-            </ul>
-          ) : null}
-        </>
+        <ul className="civic-agenda">
+          <ShowAgenda groups={groups} />
+        </ul>
       )}
 
       <p className="sports-foot">

@@ -1,6 +1,11 @@
 import {
+  isBannedOriginalSlug,
+  isKilledOriginalSlug,
+} from "@/lib/data/scrub";
+import {
   BAY_AROUND_MAX,
-  selectFreshAroundTheBay,
+  HOME_AROUND_TARGET_MAX,
+  selectHomeAroundTheBay,
 } from "@/lib/email-editions";
 import {
   dedupeEvents,
@@ -93,11 +98,83 @@ function toEventCard(e: {
   };
 }
 
+function normalizeCardUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  try {
+    const u = new URL(url.trim());
+    u.hash = "";
+    const path = u.pathname.replace(/\/+$/, "") || "/";
+    return `${u.protocol}//${u.hostname.toLowerCase()}${path}${u.search}`.toLowerCase();
+  } catch {
+    return url.trim().replace(/\/+$/, "").toLowerCase();
+  }
+}
+
+function findClusterByUrl(
+  clusters: ClusteredStory[],
+  url: string,
+): ClusteredStory | undefined {
+  const want = normalizeCardUrl(url);
+  if (!want) return undefined;
+  return (
+    clusters.find((c) => c.url === url) ??
+    clusters.find((c) => normalizeCardUrl(c.url) === want)
+  );
+}
+
+function validPublishedAt(iso: string | null | undefined): string | null {
+  if (!iso?.trim()) return null;
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
+/** Homepage-mixer seed card → edition Around card (enrich from clusters). */
+function toStoryCardFromHomeSeed(
+  card: { title: string; dek: string; url: string; sources: string[] },
+  clusters: ClusteredStory[],
+  fallbackPublishedAt: string,
+): EditionStoryCard {
+  const byUrl = findClusterByUrl(clusters, card.url);
+  if (byUrl) {
+    return {
+      ...toStoryCard(byUrl),
+      title: card.title,
+      dek: card.dek,
+      published_at:
+        validPublishedAt(byUrl.published_at) || fallbackPublishedAt,
+    };
+  }
+  return {
+    title: card.title,
+    dek: card.dek,
+    url: card.url,
+    published_at: fallbackPublishedAt,
+    sources: card.sources,
+    byline: null,
+    slug: null,
+    is_original: false,
+  };
+}
+
+function publicEditionLead(
+  clusters: ClusteredStory[],
+): ClusteredStory | null {
+  const originals = clusters.filter((c) => {
+    if (!c.is_original) return false;
+    const slug = c.slug?.trim();
+    if (slug && isKilledOriginalSlug(slug)) return false;
+    if (slug && isBannedOriginalSlug(slug)) return false;
+    return true;
+  });
+  return originals[0] ?? null;
+}
+
 /**
  * Build the clustered homepage payload for an edition snapshot.
  * Uses `at` for the Detroit date key and for tonight/civic time windows.
  * When around_locked + around are set, keep Desk’s bay slate; other sections
- * still rebuild. Hard-news-forward auto mix when unlocked.
+ * still rebuild. Unlocked Around uses the same homepage mixer
+ * (`selectHomeAroundTheBay`: letter seed, hard news, no crime/fire).
  */
 export function buildEditionSnapshot(
   data: AppData,
@@ -108,25 +185,41 @@ export function buildEditionSnapshot(
   } = {},
 ): EditionSnapshot {
   const clusters = clusterStories(data.stories, data.sources);
-  const originals = clusters.filter((c) => c.is_original);
+  const leadCluster = publicEditionLead(clusters);
   // Drop every card that already ran in a past letter or homepage edition.
   // Staff originals only for the lead — never invent a lead or promote wire
   // into it. Keep today’s original even if the same piece also ran yesterday.
   const aroundLocked = Boolean(
     options.around_locked && Array.isArray(options.around),
   );
+  const capturedAt = at.toISOString();
   const around = aroundLocked
     ? options.around!.slice(0, BAY_AROUND_MAX)
-    : selectFreshAroundTheBay(clusters, data.editions, at, {
-        email_editions: data.email_editions,
-      }).map((c) => toStoryCard(c));
-  const leadCluster = originals[0] ?? null;
+    : (() => {
+        const { seeded, backfill } = selectHomeAroundTheBay(
+          clusters,
+          data.editions,
+          data.email_editions,
+          at,
+          {
+            homepageLeadUrl: leadCluster?.url ?? null,
+            maxUpNorth: 3,
+          },
+        );
+        return [
+          ...seeded.map((card) =>
+            toStoryCardFromHomeSeed(card, clusters, capturedAt),
+          ),
+          ...backfill.map((c) => toStoryCard(c)),
+        ].slice(0, HOME_AROUND_TARGET_MAX);
+      })();
 
   const weekendEvents = selectTonightEvents(data.events, data.sources, {
     now: at,
     limit: 6,
     horizonDays: 5,
     maxPerSource: 3,
+    timedOnly: true,
   });
 
   const civic = civicForEdition(data.events, data.sources, at.getTime()).slice(

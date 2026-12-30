@@ -21,7 +21,7 @@ export default async function AboutPage() {
   const { copy } = await getPageCopySnapshot();
 
   return (
-    <PublicShell active="/" header="compact">
+    <PublicShell active="/about" header="compact">
       <div className="about-layout">
         <article className="about-essay">
           <h1 className="about-hed">{copy.about_title}</h1>

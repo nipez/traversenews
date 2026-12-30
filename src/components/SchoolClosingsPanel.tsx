@@ -1,5 +1,6 @@
 import { detroitDayKey } from "@/lib/dates";
 import {
+  getSchoolClosingOfficialLinks,
   schoolClosingStatusLabel,
   schoolClosingsForDisplay,
   type SchoolClosingsState,
@@ -24,6 +25,25 @@ function formatCheckedAt(iso: string | null, now = new Date()): string {
   return `${day} at ${time}`;
 }
 
+function OfficialClosingLinks() {
+  const links = getSchoolClosingOfficialLinks();
+  if (links.length === 0) return null;
+  return (
+    <p className="schools-closings-official">
+      Check your district’s alerts and these closing lists:{" "}
+      {links.map((link, i) => (
+        <span key={link.href}>
+          {i > 0 ? (i === links.length - 1 ? " and " : ", ") : null}
+          <a href={link.href} target="_blank" rel="noopener noreferrer">
+            {link.name}
+          </a>
+        </span>
+      ))}
+      .
+    </p>
+  );
+}
+
 /**
  * Live closings / snow-day strip for /schools.
  * Never shows a prior Detroit day’s list as “today.”
@@ -40,6 +60,7 @@ export function SchoolClosingsPanel({
   );
   const checkedLabel = formatCheckedAt(lastCheckedAt);
   const active = closings?.entries ?? [];
+  const checkedToday = Boolean(today && checkedLabel);
 
   return (
     <section className="schools-closings" aria-label="School closings today">
@@ -47,24 +68,39 @@ export function SchoolClosingsPanel({
         <p className="schools-closings-kicker">Today</p>
         <h2 className="schools-closings-hed">Closings &amp; snow days</h2>
         <p className="schools-closings-dek">
-          {place} area districts. Updated by the desk — never a stale day left
-          up as live.
+          {place} area districts. A previous day’s list is never shown as
+          today’s.
         </p>
       </header>
 
-      {!today || active.length === 0 ? (
-        <p className="schools-closings-none">
-          No closings reported
-          {checkedLabel ? (
-            <>
-              {" "}
-              · last checked {checkedLabel}
-            </>
-          ) : (
-            <> · not checked yet today</>
-          )}
-          .
-        </p>
+      {!today ? (
+        <>
+          <p className="schools-closings-none">
+            Today’s closings have not been checked yet
+            {checkedLabel ? (
+              <>
+                {" "}
+                · last checked {checkedLabel}
+              </>
+            ) : null}
+            .
+          </p>
+          <OfficialClosingLinks />
+        </>
+      ) : active.length === 0 ? (
+        <>
+          <p className="schools-closings-none">
+            No closings reported
+            {checkedToday ? (
+              <>
+                {" "}
+                · last checked {checkedLabel}
+              </>
+            ) : null}
+            .
+          </p>
+          <OfficialClosingLinks />
+        </>
       ) : (
         <>
           <ul className="schools-closings-list">
@@ -86,8 +122,7 @@ export function SchoolClosingsPanel({
             <p className="schools-closings-meta">
               For {closings?.date}
               {" · "}
-              checked {checkedLabel}
-              {closings?.source ? ` · ${closings.source}` : null}
+              last checked {checkedLabel}
             </p>
           ) : null}
         </>

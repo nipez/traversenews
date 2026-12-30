@@ -1,4 +1,5 @@
 import { DeskRail } from "@/components/DeskRail";
+import { MobileInlineSignup } from "@/components/MobileInlineSignup";
 import { OfficialCalendars } from "@/components/OfficialCalendars";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
@@ -66,7 +67,7 @@ export default async function CivicPage() {
         kicker="Agenda"
         title="Civic Calendar"
         header={headers.headers.civic}
-        dek="City, county, and school board meetings. Concerts and markets are on Events."
+        dek="City, county, township, and school board meetings from city and county calendars. School-day dates are on Schools. Concerts and markets are on Events."
       />
 
       <div className="about-layout civic-layout">
@@ -118,7 +119,7 @@ export default async function CivicPage() {
           ) : null}
         </ul>
         <OfficialCalendars links={getSite().civicHandoffs} />
-
+        <MobileInlineSignup />
         </div>
         <DeskRail
           active="/civic"

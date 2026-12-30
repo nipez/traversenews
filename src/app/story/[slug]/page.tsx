@@ -4,10 +4,12 @@ import { PublicShell } from "@/components/PublicShell";
 import { CivicList } from "@/components/CivicList";
 import { JsonLd } from "@/components/JsonLd";
 import { MorningScanSignup } from "@/components/MorningScanSignup";
-import { TipsForm } from "@/components/TipsForm";
 import { TonightBlock } from "@/components/TonightBlock";
 import { formatStoryDateline } from "@/lib/dates";
-import { eventResultKey } from "@/lib/event-results";
+import {
+  eventResultKey,
+  eventResultNameForStory,
+} from "@/lib/event-results";
 import {
   breadcrumbListJsonLd,
   newsArticleJsonLd,
@@ -20,7 +22,10 @@ import {
   type PublicOriginalCard,
 } from "@/lib/public-snapshots";
 import { sourceLinksFromUrls } from "@/lib/source-links";
-import { getPublicOriginalByline } from "@/lib/originals";
+import {
+  formatPublicOriginalByline,
+  getPublicOriginalByline,
+} from "@/lib/originals";
 import { publicPageMeta, storyDocumentTitle } from "@/lib/page-meta";
 import {
   isQuotedParagraph,
@@ -71,9 +76,11 @@ export default async function StoryPage({ params }: Props) {
   const readMins = readTimeMinutes(story.body);
   const dateline = formatStoryDateline(story.published_at);
   const sourceLinks = sourceLinksFromUrls(story.source_urls);
-  const eventName = story.event_result
-    ? story.event_name?.trim() || null
-    : null;
+  const eventName = eventResultNameForStory({
+    event_result: story.event_result,
+    event_name: story.event_name,
+    title: story.title,
+  });
   const eventKey = eventName ? eventResultKey(eventName) : null;
 
   const captionParts = [story.image_caption, story.image_credit]
@@ -82,7 +89,7 @@ export default async function StoryPage({ params }: Props) {
   const captionLine = captionParts.join(" · ");
 
   return (
-    <PublicShell active="/" header="compact">
+    <PublicShell active="/story" header="compact">
       <JsonLd data={newsArticleJsonLd(story)} />
       <JsonLd
         data={breadcrumbListJsonLd([
@@ -109,7 +116,8 @@ export default async function StoryPage({ params }: Props) {
           <h1 className="story-hed">{story.title}</h1>
           {story.dek ? <p className="story-dek">{story.dek}</p> : null}
           <p className="lead-byline story-byline">
-            {dateline}
+            {formatPublicOriginalByline(story.byline)}
+            {dateline ? ` · ${dateline}` : null}
             {readMins ? ` · ${readMins} min read` : null}
           </p>
           {/^schools?$/i.test(section ?? "") ? (
@@ -185,7 +193,11 @@ export default async function StoryPage({ params }: Props) {
             </div>
 
             <div className="story-tips">
-              <TipsForm variant="rail" />
+              <p className="story-tips-kicker">Tips</p>
+              <p className="story-tips-copy">
+                Corrections or something we missed?{" "}
+                <Link href="/tips">Send a tip</Link>.
+              </p>
             </div>
           </article>
 
@@ -197,13 +209,6 @@ export default async function StoryPage({ params }: Props) {
               limit={4}
             />
             <TonightBlock events={tonight} limit={4} showStamp />
-            <div className="story-rail-card story-rail-email">
-              <MorningScanSignup variant="teal" pitch="story" />
-            </div>
-            <div className="story-ad-well" aria-hidden="true">
-              <p className="story-ad-label">Advertising</p>
-              <p className="story-ad-hint">Reserved</p>
-            </div>
           </aside>
         </div>
 

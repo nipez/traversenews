@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
+import { MobileInlineSignup } from "@/components/MobileInlineSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
 import { SportsThisWeek } from "@/components/SportsThisWeek";
-import { formatBayDay } from "@/lib/dates";
+import { formatShortDate } from "@/lib/dates";
+import { sportsHeadlineDateLabel } from "@/lib/sports";
 import { isRecordEagleStory } from "@/lib/paywall";
 import {
   getSectionHeadersSnapshot,
@@ -51,7 +53,13 @@ function SportsList({ items }: { items: PublicSportsStoryCard[] }) {
               {isRecordEagleStory(item) ? (
                 <span className="paywall-pill">Paywall</span>
               ) : null}
-              <span className="sports-day">{formatBayDay(item.published_at)}</span>
+              <span className="sports-day">
+                {sportsHeadlineDateLabel(
+                  item.title,
+                  item.published_at,
+                  formatShortDate,
+                )}
+              </span>
             </div>
           </a>
         </li>
@@ -100,6 +108,7 @@ export default async function SportsPage() {
           <p className="sports-foot">
             Also on <Link href="/">Today</Link> in {getSite().aroundLabel}.
           </p>
+          <MobileInlineSignup pitch="sports" />
         </div>
 
         <DeskRail

@@ -416,8 +416,11 @@ export function formatEventWhenParts(
     .toUpperCase();
 
   let dayLabel = `${weekday} ${em}/${ed}`;
-  if (dayDiff === 0) dayLabel = "TONIGHT";
-  else if (dayDiff === 1) dayLabel = "TOMORROW";
+  if (dayDiff === 0) {
+    // Daytime same-day listings are TODAY; 5 PM Detroit and later are TONIGHT.
+    const hour = hideClock ? 12 : detroitParts(d).hour;
+    dayLabel = hour >= 17 ? "TONIGHT" : "TODAY";
+  } else if (dayDiff === 1) dayLabel = "TOMORROW";
 
   return { dayLabel, time, dayKey: detroitEvent };
 }

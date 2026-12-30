@@ -294,7 +294,45 @@ export function looksLikeMeeting(title: string): boolean {
     t.includes("tcaps") ||
     t.includes("aaps") ||
     t.includes("ann arbor public schools") ||
+    /\bcommittee\b/.test(t) ||
+    /\bboard\b/.test(t) && /\bmeeting\b/.test(t) ||
     /\bagenda\b/.test(t)
+  );
+}
+
+/** School-day calendar rows (Count Day, early release) — /schools, not Civic. */
+export function looksLikeSchoolOperationalDay(title: string): boolean {
+  const t = title.toLowerCase();
+  if (looksLikeBoardMeeting(title)) return false;
+  return (
+    /\bcount day\b/.test(t) ||
+    /\bearly release\b/.test(t) ||
+    /\bhalf[- ]day\b/.test(t) ||
+    /\bno school\b/.test(t) ||
+    /\bstaff check-?in\b/.test(t) ||
+    /\ball staff\b/.test(t) ||
+    /\bsemester begins\b/.test(t) ||
+    /\bfirst day of school\b/.test(t) ||
+    /\blast day of school\b/.test(t) ||
+    /\bteacher (work|in-?service|professional development)\b/.test(t) ||
+    /\bno students\b/.test(t) ||
+    /\bschools? closed\b/.test(t) ||
+    /\bwinter break\b/.test(t) ||
+    /\bspring (break|recess)\b/.test(t) ||
+    /\bmid[- ]winter break\b/.test(t) ||
+    /\bthanksgiving (break|recess)\b/.test(t)
+  );
+}
+
+/** Real school-board / committee meetings stay on Civic. */
+export function looksLikeBoardMeeting(title: string): boolean {
+  const t = title.toLowerCase();
+  return (
+    t.includes("board of education") ||
+    t.includes("board study") ||
+    t.includes("committee meeting") ||
+    (/\bboard\b/.test(t) && /\b(meeting|committee)\b/.test(t)) ||
+    (/\bcommittee\b/.test(t) && /\bmeeting\b/.test(t))
   );
 }
 
@@ -304,21 +342,48 @@ export function looksLikeLowValueListing(title: string): boolean {
     t.includes("closed for renovation") ||
     t.includes("closed for hvac") ||
     t.includes("library - closed") ||
-    /\bclosed\b/.test(t) && /\blibrary\b/.test(t) ||
+    (/\bclosed\b/.test(t) && /\blibrary\b/.test(t)) ||
     t.includes("submission window") ||
     t.includes("all day exhibit") ||
-    t.includes("(submission window")
+    t.includes("(submission window") ||
+    /\bearly closure\b/.test(t) ||
+    /\blibrary closure\b/.test(t) ||
+    /\bclosed for\b/.test(t) ||
+    (/\bclosure\b/.test(t) && /\b(library|branch|tadl)\b/.test(t))
   );
 }
+
+const SCHOOL_FEED_SOURCE_IDS = new Set([
+  "src_tcaps",
+  "src_tbaisd",
+  "src_aaps",
+]);
 
 /** Government + school board meetings — Civic rail only. */
 export function isCivicEvent(
   event: EventItem,
-  sources: Array<{ id: string; beat_id: string }>,
+  sources: Array<{ id: string; beat_id: string; lane?: string }>,
 ): boolean {
+  if (looksLikeSchoolOperationalDay(event.title)) return false;
+  if (isSchoolCalendarSource(event.source_id)) return false;
   const source = sources.find((s) => s.id === event.source_id);
   if (isCivicSource(source)) return true;
+  if (SCHOOL_FEED_SOURCE_IDS.has(event.source_id)) {
+    return looksLikeBoardMeeting(event.title) || looksLikeMeeting(event.title);
+  }
   return looksLikeMeeting(event.title);
+}
+
+/** Drop from /events: closures, meetings, school-day rows. */
+export function isPublicEventsListing(
+  event: EventItem,
+  sources: Array<{ id: string; beat_id: string; lane?: string }>,
+): boolean {
+  if (looksLikeLowValueListing(event.title)) return false;
+  if (looksLikeSchoolOperationalDay(event.title)) return false;
+  if (isSchoolCalendarSource(event.source_id)) return false;
+  if (isCivicEvent(event, sources)) return false;
+  return true;
 }
 
 /**

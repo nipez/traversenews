@@ -77,6 +77,7 @@ export function TipsForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Name (optional)"
+              aria-label="Name (optional)"
               disabled={saving}
             />
             <input
@@ -85,6 +86,7 @@ export function TipsForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email (optional)"
+              aria-label="Email (optional)"
               disabled={saving}
             />
             <button type="submit" className="btn-teal" disabled={saving}>
@@ -121,6 +123,7 @@ export function TipsForm({
             value={tip}
             onChange={(e) => setTip(e.target.value)}
             placeholder="Corrections, things we missed, a lead…"
+            aria-label="Tip"
             disabled={saving}
           />
         </label>
@@ -133,6 +136,7 @@ export function TipsForm({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            aria-label="Name (optional)"
             disabled={saving}
           />
         </label>
@@ -145,6 +149,7 @@ export function TipsForm({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            aria-label="Email (optional)"
             disabled={saving}
           />
         </label>
@@ -159,6 +164,7 @@ export function TipsForm({
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://…"
+            aria-label="Source URL (optional)"
             disabled={saving}
           />
         </label>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
+import { MobileInlineSignup } from "@/components/MobileInlineSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
 import { ShowsVenueFilter } from "@/components/ShowsVenueFilter";
@@ -62,6 +63,7 @@ export default async function ShowsPage() {
           ) : (
             <ShowsVenueFilter thisWeek={thisWeek} coming={coming} />
           )}
+          <MobileInlineSignup pitch="shows" />
         </div>
 
         <DeskRail

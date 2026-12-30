@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatCivicDate, formatEventWhenParts, emailDateLabel } from "@/lib/dates";
 import { isLinkableOriginalHref } from "@/lib/data/scrub";
 import type { EmailEditionSnapshot } from "@/lib/types";
+import { archiveLetterStatusSuffix } from "@/lib/email-archive";
 import { canonicalPublicUrl } from "@/lib/email-letter";
 import { getSite, siteWordmark } from "@/lib/sites";
 
@@ -55,11 +56,16 @@ export function MorningLetter({
   letter,
   mode,
   publishedOriginalBySlug,
+  wasSent = false,
+  sentAt = null,
 }: {
   letter: EmailEditionSnapshot;
   mode: "preview" | "archive";
   /** Cached originals index — omit on live preview (current mix only). */
   publishedOriginalBySlug?: Record<string, unknown>;
+  /** True when this Detroit date has a live send record (`sent_at` / `resend_id`). */
+  wasSent?: boolean;
+  sentAt?: string | null;
 }) {
   const dateObj = (() => {
     const [y, m, d] = letter.date.split("-").map(Number);
@@ -121,7 +127,16 @@ export function MorningLetter({
               {letter.lead.dek}
             </p>
           ) : null}
-          {letter.lead.desk_original ? (
+          {letter.lead.sources?.length ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-teal">
+                {letter.lead.sources.join(" · ")}
+              </p>
+              {letter.lead.paywalled ? (
+                <span className="paywall-pill">Paywall</span>
+              ) : null}
+            </div>
+          ) : letter.lead.desk_original ? (
             <div className="mt-3">
               <span className="source-box">{siteWordmark()}</span>
             </div>
@@ -311,12 +326,10 @@ export function MorningLetter({
           </Link>
         </p>
         <p className="mt-2 text-xs">
-          {getSite().place}, {getSite().placeState} ·{" "}
-          <Link href="/email/unsubscribe" className="font-bold text-teal">
-            Unsubscribe
-          </Link>{" "}
-          · Weekdays and Saturdays
-          {mode === "archive" ? " · Archive copy (not sent)" : null}
+          {getSite().place}, {getSite().placeState} · Weekdays and Saturdays
+          {mode === "archive"
+            ? archiveLetterStatusSuffix({ wasSent, sentAt })
+            : null}
         </p>
         {mode === "preview" ? (
           <p className="mt-3 text-xs">
@@ -327,7 +340,7 @@ export function MorningLetter({
         ) : (
           <p className="mt-3 text-xs">
             <Link href="/email" className="font-bold text-teal">
-              Live preview →
+              This morning&apos;s letter →
             </Link>
           </p>
         )}

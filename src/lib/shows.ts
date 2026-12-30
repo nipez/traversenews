@@ -134,8 +134,22 @@ export function stableShowId(sourceId: string, uid: string): string {
   return `show_${shortHash(`${sourceId}:${uid}`)}`;
 }
 
+/** Display title: straighten quotes, fix known venue typos. Never invents a title. */
+export function normalizeShowTitle(title: string): string {
+  let t = title.trim().replace(/\s+/g, " ");
+  t = t.replace(/Kinglsey/gi, "Kingsley");
+  t = t.replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"');
+  t = t.replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'");
+  const doubles = t.match(/"/g)?.length ?? 0;
+  if (doubles === 1) {
+    t = t.replace(/"/g, "");
+  }
+  t = t.replace(/\s+"/g, ' "').replace(/"\s+/g, '" ');
+  return t.replace(/\s+/g, " ").trim();
+}
+
 function normalizeTitleKey(title: string): string {
-  return title.trim().toLowerCase().replace(/\s+/g, " ");
+  return normalizeShowTitle(title).toLowerCase();
 }
 
 /** Minutes from a printed clock like "3:30 PM" / "3:30pm". Null if unparsed. */
@@ -245,7 +259,7 @@ export function sanitizeStoredShows(listings: ShowListing[]): {
   });
   const cleaned = allowed.map((s) => ({
     ...s,
-    title: s.title.trim(),
+    title: normalizeShowTitle(s.title),
     venue: s.venue.trim() || venueNameForSource(s.source_id),
     times: Array.isArray(s.times)
       ? s.times.map((t) => t.trim()).filter(Boolean)
@@ -421,7 +435,8 @@ export function normalizeImportedShows(
   const sourceIds = new Set<string>();
 
   rows.forEach((row, index) => {
-    const title = typeof row.title === "string" ? row.title.trim() : "";
+    const title =
+      typeof row.title === "string" ? normalizeShowTitle(row.title) : "";
     if (!title) {
       skipped.push({ index, reason: "Missing title" });
       return;
@@ -503,6 +518,80 @@ export function normalizeImportedShows(
     source_ids: [...sourceIds],
     skipped,
   };
+}
+
+export const CINEMA_SHOW_SOURCE_IDS = new Set([
+  "src_state_theatre",
+  "src_bay_theatre",
+  "src_elk_cinema",
+  "src_amc_cherry",
+  "src_marquee_shows",
+]);
+
+export function isCinemaShowSource(sourceId: string): boolean {
+  return CINEMA_SHOW_SOURCE_IDS.has(sourceId);
+}
+
+export type CollapsedShowRun = ShowListing & {
+  run_end_at: string;
+};
+
+/**
+ * One row per title + venue across consecutive Detroit days.
+ * Daily movie grids collapse to a date range; clocks stay on the first day.
+ */
+export function collapseShowRuns(listings: ShowListing[]): CollapsedShowRun[] {
+  const sorted = [...listings].sort((a, b) => {
+    const title = normalizeTitleKey(a.title).localeCompare(
+      normalizeTitleKey(b.title),
+    );
+    if (title !== 0) return title;
+    const venue = a.venue.localeCompare(b.venue);
+    if (venue !== 0) return venue;
+    return new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime();
+  });
+
+  const runs: CollapsedShowRun[] = [];
+  for (const row of sorted) {
+    const last = runs[runs.length - 1];
+    const day = detroitDayKey(row.starts_at);
+    if (
+      last &&
+      last.source_id === row.source_id &&
+      normalizeTitleKey(last.title) === normalizeTitleKey(row.title) &&
+      last.venue === row.venue
+    ) {
+      const lastEnd = detroitDayKey(last.run_end_at);
+      const next = addUtcDays(lastEnd, 1);
+      if (day === lastEnd || day === next) {
+        last.run_end_at = row.ends_at || row.starts_at;
+        last.ends_at = last.run_end_at;
+        last.times = mergeTimes(last.times, row.times);
+        continue;
+      }
+    }
+    runs.push({
+      ...row,
+      title: normalizeShowTitle(row.title),
+      times: [...row.times],
+      run_end_at: row.ends_at || row.starts_at,
+    });
+  }
+
+  return runs.sort(
+    (a, b) =>
+      new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+  );
+}
+
+function addUtcDays(dayKey: string, days: number): string {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  const utc = Date.UTC(y, (m ?? 1) - 1, (d ?? 1) + days);
+  const dt = new Date(utc);
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
 }
 
 export type PublicShowVenueGroup = {

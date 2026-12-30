@@ -7,6 +7,7 @@ import {
   publicTitleSegments,
 } from "@/lib/page-meta";
 import { searchAppData, searchHasAny, type SearchHit } from "@/lib/search";
+import { getSite } from "@/lib/sites";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export function generateMetadata() {
   return publicPageMeta(publicTitleSegments().search, {
     description: publicMetaDescriptions().search,
     canonicalPath: "/search",
+    robots: { index: false, follow: true },
   });
 }
 
@@ -48,6 +50,7 @@ function ResultGroup({
                 {hit.title}
               </Link>
             )}
+            {hit.date ? <p className="search-date">{hit.date}</p> : null}
             {hit.dek ? <p className="search-dek">{hit.dek}</p> : null}
             {hit.meta ? <p className="search-meta">{hit.meta}</p> : null}
           </li>
@@ -63,9 +66,10 @@ export default async function SearchPage({ searchParams }: Props) {
   const data = await getAppData();
   const results = searchAppData(data, q);
   const hasAny = searchHasAny(results);
+  const place = getSite().place;
 
   return (
-    <PublicShell active="/" header="compact">
+    <PublicShell active="/search" header="compact">
       <div className="search-page">
         <header className="search-hero">
           <p className="search-kicker">Search</p>
@@ -75,11 +79,11 @@ export default async function SearchPage({ searchParams }: Props) {
                 Results for <span className="search-q">“{q}”</span>
               </>
             ) : (
-              "Search the desk"
+              `Search ${place} news`
             )}
           </h1>
           <p className="search-lead">
-            Titles, deks, and places from the live desk pull.
+            Headlines, events, meetings, and schools.
           </p>
           <form className="search-page-form" action="/search" method="get">
             <label className="sr-only" htmlFor="search-page-q">
@@ -103,7 +107,7 @@ export default async function SearchPage({ searchParams }: Props) {
         {!q ? (
           <p className="search-empty">Type a query in the bar above.</p>
         ) : !hasAny ? (
-          <p className="search-empty">Nothing in the pull for that.</p>
+          <p className="search-empty">No results for that.</p>
         ) : (
           <div className="search-groups">
             <ResultGroup title="Stories" hits={results.stories} />

@@ -1,8 +1,15 @@
 import Link from "next/link";
 import { formatShortDate } from "@/lib/dates";
-import type { Story } from "@/lib/types";
+type MoreStory = {
+  id: string;
+  slug: string | null;
+  title: string;
+  dek: string;
+  published_at: string;
+  image_url?: string | null;
+};
 
-export function MoreFromUs({ stories }: { stories: Story[] }) {
+export function MoreFromUs({ stories }: { stories: MoreStory[] }) {
   if (stories.length === 0) return null;
   return (
     <section className="anim-rise anim-delay-2">

@@ -1,4 +1,9 @@
-import { dedupeEvents, eventInUpcomingWindow, isCivicEvent } from "@/lib/events";
+import {
+  dedupeEvents,
+  eventInUpcomingWindow,
+  isCivicEvent,
+  looksLikeSchoolOperationalDay,
+} from "@/lib/events";
 import {
   getEmailSnapshot,
   getHomeSnapshot,
@@ -42,6 +47,7 @@ export function civicEvents(
   const now = new Date(nowMs);
   return dedupeEvents(events)
     .filter((e) => isCivicEvent(e, sources))
+    .filter((e) => !looksLikeSchoolOperationalDay(e.title))
     .filter((e) => eventInUpcomingWindow(e, now));
 }
 

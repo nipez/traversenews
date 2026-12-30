@@ -63,9 +63,18 @@ setSite("traverse");
   assert.equal(isEventResultStory(base), true);
   assert.equal(
     isEventResultStory({ ...base, event_result: false }),
+    true,
+    "Iceman title still counts when Desk tags are missing",
+  );
+  assert.equal(
+    isEventResultStory({
+      ...base,
+      event_result: false,
+      title: "County budget hearing",
+    }),
     false,
   );
-  assert.equal(isEventResultStory({ ...base, event_name: null }), false);
+  assert.equal(isEventResultStory({ ...base, event_name: null }), true);
 
   const older: Story = {
     ...base,
@@ -137,8 +146,15 @@ setSite("traverse");
       event_result: true,
       event_name: null,
     },
+    {
+      slug: "olshove-wins-iceman-cometh-2026",
+      title: "Traverse City's Kyan Olshove wins 37th Iceman Cometh by one second",
+      dek: "Olshove posted 1:32:57.",
+      url: "https://traverse.news/story/olshove-wins-iceman-cometh-2026",
+      published_at: "2026-11-09T12:56:45.775Z",
+    },
   ]);
-  assert.equal(fromOriginals.stories.length, 1);
+  assert.equal(fromOriginals.stories.length, 2);
   assert.equal(fromOriginals.groups[0]?.event_name, "Iceman Cometh");
   assert.ok(!JSON.stringify(fromOriginals).includes("Skip me"));
 

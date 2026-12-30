@@ -75,6 +75,39 @@ export function looksLikeSportsJunk(title: string): boolean {
   return SPORTS_JUNK_TITLE.some((m) => t.includes(m));
 }
 
+/** National / non-local wires that do not belong on the bay sports page. */
+export function looksLikeNonLocalSports(title: string): boolean {
+  const t = title.toLowerCase();
+  if (/\bpwhl\b/.test(t)) return true;
+  if (/\bdetroit clutch\b/.test(t)) return true;
+  if (/\bdetroit lions\b/.test(t)) return true;
+  if (/\blions look to\b/.test(t)) return true;
+  if (/\bwhat'?s your prediction\b/.test(t)) return true;
+  if (/\btake part in our\b/.test(t) && /\bpoll\b/.test(t)) return true;
+  if (/\bacl tears remain\b/.test(t)) return true;
+  return false;
+}
+
+/** Prefer a printed date in the headline over a weekday-only stamp. */
+export function sportsHeadlineDateLabel(
+  title: string,
+  publishedAt: string,
+  formatDay: (iso: string) => string,
+): string {
+  const m = title.match(
+    /\b(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4}))?/,
+  );
+  if (m) {
+    const start = `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+    if (m[4] && m[5] && m[6]) {
+      const end = `${m[6]}-${m[4].padStart(2, "0")}-${m[5].padStart(2, "0")}`;
+      return `${formatDay(`${start}T17:00:00.000Z`)}–${formatDay(`${end}T17:00:00.000Z`)}`;
+    }
+    return formatDay(`${start}T17:00:00.000Z`);
+  }
+  return formatDay(publishedAt);
+}
+
 /** Prefer free sports wire when ranking / deduping against Record-Eagle. */
 const PREFERRED_SPORTS_SOURCE_IDS = new Set(["src_910_sports"]);
 
@@ -107,6 +140,7 @@ export function selectSportsStories(
     .filter((s) => s.title.trim() && s.url.trim())
     .filter((s) => !looksLikeUmVarsity(s))
     .filter((s) => !looksLikeSportsJunk(s.title))
+    .filter((s) => !looksLikeNonLocalSports(s.title))
     .filter((s) => {
       const src = byId.get(s.source_id);
       if (src != null && SPORTS_BEATS.has(src.beat_id)) return true;

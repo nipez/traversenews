@@ -15,6 +15,7 @@ import {
   selectAlerts,
 } from "@/lib/alerts";
 import {
+  dedupeAthleticsMatchups,
   selectNextWeekAthletics,
   selectThisWeekAthletics,
 } from "@/lib/athletics";
@@ -34,13 +35,17 @@ import {
   eventInUpcomingWindow,
   isCivicEvent,
   isHsAthleticsEventSource,
+  isPublicEventsListing,
   looksLikeLowValueListing,
+  looksLikeMeeting,
+  looksLikeSchoolOperationalDay,
   selectTonightEvents,
 } from "@/lib/events";
 import {
   buildResultsSnapshotFromOriginalCards,
   buildResultsSnapshotFromStories,
   emptyResultsSnapshot,
+  eventResultNameForStory,
   type PublicResultsSnapshot,
 } from "@/lib/event-results";
 import { getPublicOriginalByline } from "@/lib/originals";
@@ -60,8 +65,12 @@ import {
   SITEMAP_CACHE_KEY,
   SITEMAP_TTL_SECONDS,
 } from "@/lib/sitemap";
-import { selectSportsStories } from "@/lib/sports";
-import { groupShowsByVenue, type PublicShowVenueGroup } from "@/lib/shows";
+import { looksLikeNonLocalSports, selectSportsStories } from "@/lib/sports";
+import {
+  groupShowsByVenue,
+  normalizeShowTitle,
+  type PublicShowVenueGroup,
+} from "@/lib/shows";
 import { storySectionLabel } from "@/lib/story-display";
 import {
   emptySectionHeaders,
@@ -76,6 +85,7 @@ import type {
   EditionSnapshot,
   EditionStoryCard,
   EmailEditionSnapshot,
+  EmailLetterSendRecord,
   EmailStoryCard,
   EventItem,
   PageCopy,
@@ -92,6 +102,7 @@ function selectCivicUpcoming(
   const now = new Date(nowMs);
   return dedupeEvents(events)
     .filter((e) => isCivicEvent(e, sources))
+    .filter((e) => !looksLikeSchoolOperationalDay(e.title))
     .filter((e) => eventInUpcomingWindow(e, now));
 }
 
@@ -260,6 +271,8 @@ export type PublicEmailArchiveSnapshot = {
   v: 1;
   captured_at: string;
   letters: EmailEditionSnapshot[];
+  /** Live send markers keyed by Detroit date. Missing on older snapshots. */
+  sends?: Record<string, EmailLetterSendRecord>;
 };
 
 export type PublicOriginalCard = {
@@ -602,8 +615,7 @@ export function buildEventsSnapshot(
         eventInUpcomingWindow(e, at, {
           horizonMs: EVENTS_HORIZON_DAYS * 24 * 60 * 60 * 1000,
         }) &&
-        !isCivicEvent(e, data.sources) &&
-        !looksLikeLowValueListing(e.title),
+        isPublicEventsListing(e, data.sources),
     )
     .map(compactEvent);
 
@@ -635,8 +647,12 @@ export function buildSportsSnapshot(
   at = new Date(),
 ): PublicSportsSnapshot {
   const athletics = data.athletics ?? [];
-  const weekGames = selectThisWeekAthletics(athletics, at);
-  const nextWeekGames = selectNextWeekAthletics(athletics, at);
+  const weekGames = dedupeAthleticsMatchups(
+    selectThisWeekAthletics(athletics, at),
+  );
+  const nextWeekGames = dedupeAthleticsMatchups(
+    selectNextWeekAthletics(athletics, at),
+  );
   const all = selectSportsStories(data.stories, data.sources, { limit: 40 });
   const seen = new Set<string>();
   const stories: PublicSportsStoryCard[] = [];
@@ -721,7 +737,13 @@ export function buildEmailArchiveSnapshot(
   const letters = [...(data.email_editions ?? [])].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
-  return { v: 1, captured_at: at.toISOString(), letters };
+  const sends: Record<string, EmailLetterSendRecord> = {};
+  for (const [date, record] of Object.entries(data.email_letter_sends ?? {})) {
+    if (record && typeof record.sent_at === "string") {
+      sends[date] = record;
+    }
+  }
+  return { v: 1, captured_at: at.toISOString(), letters, sends };
 }
 
 export function buildOriginalsSnapshot(
@@ -750,9 +772,18 @@ export function buildOriginalsSnapshot(
       source_urls: story.source_urls ?? [],
       section: storySectionLabel(story, data.sources, data.beats),
     };
-    if (story.event_result && story.event_name?.trim()) {
+    const inferredName =
+      (story.event_result && story.event_name?.trim()) ||
+      null;
+    if (inferredName) {
       card.event_result = true;
-      card.event_name = story.event_name.trim();
+      card.event_name = inferredName;
+    } else {
+      const fromTitle = eventResultNameForStory(story);
+      if (fromTitle) {
+        card.event_result = true;
+        card.event_name = fromTitle;
+      }
     }
     bySlug[slug] = card;
   }
@@ -989,14 +1020,29 @@ export async function getHomeSnapshot(): Promise<PublicHomeSnapshot> {
   const snap = await readPublicSnapshot(PUBLIC_KEYS.home, (a) => a.home);
   const alerts = filterFreshAlertCards(snap.alerts, { limit: 3 });
   const dated = healHomeAroundPublishedAt(snap);
+  const civic = (dated.civic ?? []).filter(
+    (e) => !looksLikeSchoolOperationalDay(e.title),
+  );
+  const weekendEvents = (dated.weekendEvents ?? []).filter(
+    (e) =>
+      !looksLikeLowValueListing(e.title) &&
+      !looksLikeSchoolOperationalDay(e.title),
+  );
   const alertsChanged = alerts.length !== snap.alerts.length;
   const datesChanged = dated.around !== snap.around;
-  if (!alertsChanged && !datesChanged) return snap;
+  const civicChanged = civic.length !== (snap.civic ?? []).length;
+  const tonightChanged =
+    weekendEvents.length !== (snap.weekendEvents ?? []).length;
+  if (!alertsChanged && !datesChanged && !civicChanged && !tonightChanged) {
+    return snap;
+  }
   // Heal warm KV so a code deploy alone restores / after empty published_at
   // letter seeds (and drops stale alert strip rows).
   const healed: PublicHomeSnapshot = {
     ...dated,
     alerts,
+    civic,
+    weekendEvents,
   };
   memSnapshots().set(PUBLIC_KEYS.home, healed);
   const kv = await getTraverseDataKv();
@@ -1010,23 +1056,75 @@ export async function getSchoolsSnapshot(): Promise<PublicSchoolsSnapshot> {
   return readPublicSnapshot(PUBLIC_KEYS.schools, (a) => a.schools);
 }
 
+function healEventsSnapshot(snap: PublicEventsSnapshot): PublicEventsSnapshot {
+  return {
+    ...snap,
+    featured: snap.featured.filter(
+      (e) =>
+        !looksLikeLowValueListing(e.title) &&
+        !looksLikeSchoolOperationalDay(e.title),
+    ),
+    upcoming: snap.upcoming.filter(
+      (e) =>
+        !looksLikeLowValueListing(e.title) &&
+        !looksLikeSchoolOperationalDay(e.title) &&
+        !looksLikeMeeting(e.title),
+    ),
+  };
+}
+
+function healCivicSnapshot(snap: PublicCivicSnapshot): PublicCivicSnapshot {
+  return {
+    ...snap,
+    events: snap.events.filter((e) => !looksLikeSchoolOperationalDay(e.title)),
+  };
+}
+
+function healShowsSnapshot(snap: PublicShowsSnapshot): PublicShowsSnapshot {
+  return {
+    ...snap,
+    venues: snap.venues.map((venue) => ({
+      ...venue,
+      listings: venue.listings.map((row) => ({
+        ...row,
+        title: normalizeShowTitle(row.title),
+      })),
+    })),
+  };
+}
+
+function healSportsSnapshot(snap: PublicSportsSnapshot): PublicSportsSnapshot {
+  return {
+    ...snap,
+    weekGames: dedupeAthleticsMatchups(snap.weekGames ?? []),
+    nextWeekGames: dedupeAthleticsMatchups(snap.nextWeekGames ?? []),
+    stories: (snap.stories ?? []).filter(
+      (s) => !looksLikeNonLocalSports(s.title),
+    ),
+  };
+}
+
 export async function getEventsSnapshot(): Promise<PublicEventsSnapshot> {
-  return readPublicSnapshot(PUBLIC_KEYS.events, (a) => a.events);
+  const snap = await readPublicSnapshot(PUBLIC_KEYS.events, (a) => a.events);
+  return healEventsSnapshot(snap);
 }
 
 export async function getCivicSnapshot(): Promise<PublicCivicSnapshot> {
-  return readPublicSnapshot(PUBLIC_KEYS.civic, (a) => a.civic);
+  const snap = await readPublicSnapshot(PUBLIC_KEYS.civic, (a) => a.civic);
+  return healCivicSnapshot(snap);
 }
 
 export async function getSportsSnapshot(): Promise<PublicSportsSnapshot> {
-  const snap = await readPublicSnapshot(PUBLIC_KEYS.sports, (a) => a.sports);
+  const snap = healSportsSnapshot(
+    await readPublicSnapshot(PUBLIC_KEYS.sports, (a) => a.sports),
+  );
   if (Array.isArray(snap.nextWeekGames)) return snap;
 
   // Stale v1 sports KV row without Next week — rebuild that slice.
   memSnapshots().delete(PUBLIC_KEYS.sports);
   const { loadStore } = await import("@/lib/data/store");
   const data = await loadStore();
-  const rebuilt = buildSportsSnapshot(data);
+  const rebuilt = healSportsSnapshot(buildSportsSnapshot(data));
   memSnapshots().set(PUBLIC_KEYS.sports, rebuilt);
   const kv = await getTraverseDataKv();
   if (kv) {
@@ -1036,7 +1134,8 @@ export async function getSportsSnapshot(): Promise<PublicSportsSnapshot> {
 }
 
 export async function getShowsSnapshot(): Promise<PublicShowsSnapshot> {
-  return readPublicSnapshot(PUBLIC_KEYS.shows, (a) => a.shows);
+  const snap = await readPublicSnapshot(PUBLIC_KEYS.shows, (a) => a.shows);
+  return healShowsSnapshot(snap);
 }
 
 export async function getEmailSnapshot(): Promise<PublicEmailSnapshot> {
@@ -1079,10 +1178,6 @@ export async function getResultsSnapshot(): Promise<PublicResultsSnapshot> {
   if (fromMem !== undefined) return fromMem as PublicResultsSnapshot;
 
   const cached = await readJsonKey<PublicResultsSnapshot>(key);
-  if (cached) {
-    memSnapshots().set(key, cached);
-    return cached;
-  }
 
   // Heal from thin originals (one KV get) — never app_data.
   // Do not call getOriginalsSnapshot()/readPublicSnapshot here: those
@@ -1091,12 +1186,21 @@ export async function getResultsSnapshot(): Promise<PublicResultsSnapshot> {
     PUBLIC_KEYS.originals,
   );
   const at = new Date();
-  const healed = originals
+  const fromOriginals = originals
     ? buildResultsSnapshotFromOriginalCards(
         Object.values(originals.bySlug),
         at,
       )
-    : emptyResultsSnapshot(at);
+    : null;
+  const healed =
+    fromOriginals && fromOriginals.stories.length > 0
+      ? fromOriginals
+      : cached ?? fromOriginals ?? emptyResultsSnapshot(at);
+
+  if (cached && cached.stories.length > 0 && healed === cached) {
+    memSnapshots().set(key, cached);
+    return cached;
+  }
 
   memSnapshots().set(key, healed);
   const kv = await getTraverseDataKv();

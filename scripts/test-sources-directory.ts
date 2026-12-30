@@ -22,9 +22,15 @@ import {
   getSourcesLinkGroups,
   localNewsProfiles,
   NEWS_OUTLET_PROFILES,
+  outletFrequencyBadge,
+  outletPaywallBadge,
   PAYWALL_LAST_CHECKED,
+  SOURCES_PUBLIC_JARGON,
   statewideNewsProfiles,
 } from "../src/lib/sources-directory";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 function setSite(id: string) {
   process.env.SITE_ID = id;
@@ -256,6 +262,60 @@ setSite("traverse");
     xml.includes("https://traverse.news/schools"),
     "sitemap has /schools",
   );
+
+  // Public copy: reader-facing only — no Desk jargon.
+  const publicCopy = [
+    ...NEWS_OUTLET_PROFILES.map((p) => p.howWeUse),
+    ...active.map((p) => p.howWeUse),
+  ].join("\n");
+  for (const jargon of SOURCES_PUBLIC_JARGON) {
+    assert.equal(
+      publicCopy.includes(jargon),
+      false,
+      `public outlet copy must not include “${jargon}”`,
+    );
+  }
+  for (const p of active) {
+    assert.ok(p.howWeUse.trim().length > 20, `${p.name} needs a reader sentence`);
+    assert.doesNotMatch(p.howWeUse, /\bDesk\b/);
+    assert.doesNotMatch(p.howWeUse, /homepage bay/i);
+    assert.doesNotMatch(p.howWeUse, /paywalled body/i);
+    assert.doesNotMatch(p.howWeUse, /morning letter/i);
+  }
+
+  assert.equal(outletPaywallBadge("free"), "Free");
+  assert.equal(outletPaywallBadge("metered"), "Paywalled");
+  assert.equal(outletPaywallBadge("subscription"), "Paywalled");
+  assert.equal(outletFrequencyBadge("Daily (print + web)"), "Daily");
+  assert.equal(outletFrequencyBadge("Weekly (print + web)"), "Weekly");
+  assert.equal(outletFrequencyBadge("Monthly (print + web)"), "Monthly");
+
+  const here = dirname(fileURLToPath(import.meta.url));
+  const sourcesPage = readFileSync(
+    join(here, "../src/app/sources/page.tsx"),
+    "utf8",
+  );
+  assert.equal(
+    sourcesPage.includes("Active desks from our catalog"),
+    false,
+    "sources page must not say Active desks from our catalog",
+  );
+  assert.match(sourcesPage, /Local and regional newsrooms we read/);
+  assert.match(sourcesPage, /Local News/);
+  assert.match(sourcesPage, /Public Safety/);
+  assert.equal(
+    (sourcesPage.match(/variant="sources-banner"/g) ?? []).length,
+    1,
+    "sources page keeps one compact signup banner",
+  );
+  assert.match(sourcesPage, /sources-signup-end/);
+  for (const jargon of SOURCES_PUBLIC_JARGON) {
+    assert.equal(
+      sourcesPage.includes(jargon),
+      false,
+      `sources page must not include “${jargon}”`,
+    );
+  }
 }
 
 console.log("test-sources-directory: ok");

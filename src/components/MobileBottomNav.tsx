@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/", label: "Today" },
@@ -10,15 +13,20 @@ const ITEMS = [
 ] as const;
 
 export function MobileBottomNav({ active = "/" }: { active?: string }) {
+  const pathname = usePathname() || active;
   return (
     <nav className="mobile-tabs" aria-label="Mobile">
       {ITEMS.map((item) => {
-        const on = active === item.href;
+        const on =
+          item.href === "/"
+            ? pathname === "/"
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
             href={item.href}
             className={on ? "mobile-tab mobile-tab-active" : "mobile-tab"}
+            aria-current={on ? "page" : undefined}
           >
             {item.label}
           </Link>
