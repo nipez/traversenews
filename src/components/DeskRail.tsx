@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { MorningScanSignup } from "@/components/MorningScanSignup";
-import { TipsForm } from "@/components/TipsForm";
 import type { SignupPitchKey } from "@/lib/signup-pitches";
 
 /**
@@ -40,7 +39,13 @@ export function DeskRail({
       </div>
 
       <div className="about-rail-card">
-        <TipsForm variant="rail" />
+        <p className="about-rail-kicker">Tips</p>
+        <p className="about-rail-copy">
+          Corrections, missed meetings, and things we should know.
+        </p>
+        <p className="about-rail-more">
+          <Link href="/tips">Send a tip →</Link>
+        </p>
       </div>
 
       <div className="about-rail-card">

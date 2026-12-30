@@ -1,6 +1,8 @@
 import { DeskRail } from "@/components/DeskRail";
+import { MobileInlineSignup } from "@/components/MobileInlineSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
+import { TRAVERSE_ALERT_HANDOFFS } from "@/lib/alert-sources";
 import { filterFreshAlertCards } from "@/lib/alerts";
 import { formatAlertDay } from "@/lib/dates";
 import {
@@ -26,11 +28,45 @@ export function generateMetadata() {
 function AlertsList({ items }: { items: PublicAlertCard[] }) {
   const fresh = filterFreshAlertCards(items, { limit: 20 });
   if (fresh.length === 0) {
+    const site = getSite();
+    const links =
+      site.id === "traverse"
+        ? TRAVERSE_ALERT_HANDOFFS
+        : [
+            {
+              name: "Ann Arbor Police",
+              href: "https://www.a2gov.org/police-department/",
+            },
+            {
+              name: "Washtenaw County press",
+              href: "https://www.washtenaw.org/press-releases-0",
+            },
+          ];
     return (
-      <p className="alerts-page-empty">
-        No fresh alerts right now. Closures and warnings show here for three
-        days after they are posted.
-      </p>
+      <div className="alerts-page-empty-block">
+        <p className="alerts-page-empty">
+          No fresh alerts right now. Closures and warnings show here for three
+          days after they are posted.
+        </p>
+        <p className="alerts-page-empty-kicker">Official local sources</p>
+        <ul className="alerts-page-empty-links">
+          {links.map((link) => (
+            <li key={link.name}>
+              {link.href.startsWith("http") ? (
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.name} ↗
+                </a>
+              ) : (
+                <span>{link.name}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     );
   }
 
@@ -79,6 +115,7 @@ export default async function AlertsPage() {
             </a>
             .
           </p>
+          <MobileInlineSignup pitch="alerts" />
         </div>
         <DeskRail active="/alerts" signupPitch="alerts" />
       </div>

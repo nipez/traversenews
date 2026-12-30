@@ -222,10 +222,25 @@ a:hover {
   gap: 1rem;
 }
 
+@media (max-width: 430px) {
+  .hero-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .hero-meta,
+  .hero-meta-date {
+    max-width: 100%;
+    text-align: left;
+    white-space: nowrap;
+  }
+}
+
 .hero-meta {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -445,7 +460,7 @@ a:hover {
   color: #f4edde;
   padding: 0.4rem 0.55rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -653,7 +668,7 @@ a:hover {
 .alerts-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -699,7 +714,7 @@ a:hover {
 .alerts-pill {
   display: inline-block;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -777,6 +792,35 @@ a:hover {
   color: #52493c;
 }
 
+.alerts-page-empty-block {
+  padding-bottom: 0.5rem;
+}
+
+.alerts-page-empty-kicker {
+  margin: 0.25rem 0 0.5rem;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1c1712;
+}
+
+.alerts-page-empty-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts-page-empty-links li + li {
+  margin-top: 0.4rem;
+}
+
+.alerts-page-empty-links a {
+  font-weight: 700;
+  color: #2a6f6c;
+}
+
 .alerts-page-foot {
   margin: 28px 0 0;
   font-size: 13px;
@@ -823,7 +867,7 @@ a:hover {
 .lead-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -842,7 +886,7 @@ a:hover {
 .lead-dateline {
   margin: 0 0 0 auto;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #7a7060;
@@ -919,7 +963,7 @@ a:hover {
 .lead-fallback-mark {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: lowercase;
@@ -955,7 +999,7 @@ a:hover {
 .bay-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1054,7 +1098,7 @@ a:hover {
 .bay-more-hed {
   margin: 0 0 0.35rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1114,7 +1158,7 @@ a:hover {
 
 .bay-rel {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #7a7060;
 }
@@ -1125,7 +1169,7 @@ a:hover {
   padding: 2px 6px;
   border: 1px solid #1c1712;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1140,7 +1184,7 @@ a:hover {
   padding: 2px 6px;
   border: 1px solid #1c1712;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1210,7 +1254,7 @@ a:hover {
 .tonight-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1277,18 +1321,20 @@ a:hover {
   line-height: 0.95;
   letter-spacing: -0.04em;
   color: #1c1712;
+  white-space: nowrap;
 }
 
 .tonight-meridiem {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .tonight-day {
   margin: 6px 0 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1303,7 +1349,7 @@ a:hover {
 .tonight-venue {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1334,7 +1380,7 @@ a:hover {
   display: inline-block;
   margin-top: 4px;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1392,7 +1438,7 @@ a:hover {
 .civic-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1439,7 +1485,7 @@ a:hover {
 
 .civic-datebox-dow {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1458,7 +1504,7 @@ a:hover {
 .civic-datebox-month {
   margin-top: 2px;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1508,7 +1554,7 @@ a:hover {
 .official-cals-kicker {
   margin: 0 0 0.4rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1540,7 +1586,7 @@ a:hover {
   display: inline-block;
   margin-top: 6px;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1624,7 +1670,7 @@ a:hover {
 .section-photo-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1677,7 +1723,7 @@ a:hover {
 .section-type-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1731,7 +1777,7 @@ a:hover {
 .events-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1874,7 +1920,7 @@ a:hover {
 }
 
 .events-row-meridiem {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1884,7 +1930,7 @@ a:hover {
 .events-row-venue {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2050,7 +2096,7 @@ a:hover {
   margin: 0;
   padding-top: 4px;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2234,7 +2280,7 @@ a:hover {
 .schools-rail-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2263,7 +2309,7 @@ a:hover {
   display: inline-block;
   margin-top: 0.75rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2277,6 +2323,10 @@ a:hover {
 
 .home-rail-signup {
   margin-bottom: 0;
+}
+
+.mobile-inline-signup {
+  display: none;
 }
 
 .story-signup {
@@ -2313,6 +2363,17 @@ a:hover {
   .civic-layout .about-rail-email,
   .sports-layout .about-rail-email,
   .alerts-layout .about-rail-email {
+    display: none;
+  }
+
+  .mobile-inline-signup {
+    display: block;
+    margin-top: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .mobile-inline-signup {
     display: none;
   }
 }
@@ -2395,7 +2456,7 @@ a:hover {
   min-height: 48px;
   padding: 0.75rem 0.15rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -2504,7 +2565,7 @@ a:hover {
 }
 
 .desk-topnav-title {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2642,7 +2703,7 @@ a:hover {
 
   .desk-topnav-utils .desk-pull-chrome-btn {
     padding: 0.3rem 0.5rem;
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -2657,7 +2718,7 @@ a:hover {
   background: #2a6f6c;
   color: #fff;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2697,7 +2758,7 @@ a:hover {
 }
 
 .desk-table th {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -2747,7 +2808,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2862,6 +2923,14 @@ a:hover {
   min-width: 0;
 }
 
+@media (min-width: 960px) {
+  .about-rail,
+  .story-rail {
+    position: sticky;
+    top: 1.25rem;
+  }
+}
+
 .about-rail-card {
   background: #f4edde;
   border: 1px solid #1c1712;
@@ -2901,7 +2970,7 @@ a:hover {
 .about-rail-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2998,7 +3067,7 @@ a:hover {
 .sports-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3081,7 +3150,7 @@ a:hover {
 
 .sports-week-chip {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3110,7 +3179,7 @@ a:hover {
 
 .sports-surrounding-btn {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3136,7 +3205,7 @@ a:hover {
 
 .sports-surrounding-caret {
   margin-left: 0.3rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .sports-week-empty {
@@ -3153,10 +3222,15 @@ a:hover {
   gap: 1.1rem;
 }
 
+.sports-week-opponent-missing {
+  font-weight: 500;
+  color: #7a7060;
+}
+
 .sports-week-day-label {
   margin: 0 0 0.45rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3199,7 +3273,7 @@ a:hover {
   grid-column: 2;
   grid-row: 1;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3224,7 +3298,7 @@ a:hover {
   grid-column: 3;
   grid-row: 2;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #7a7060;
 }
@@ -3319,7 +3393,7 @@ a:hover {
 
 .sports-day {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3545,7 +3619,7 @@ a:hover {
 .results-group-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -3578,7 +3652,7 @@ a:hover {
 .results-when {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3623,15 +3697,14 @@ a:hover {
 
 @media (min-width: 960px) {
   .story-layout {
-    /* Body stays ~half / measure; rail fills the other half */
-    grid-template-columns: minmax(0, 36rem) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
     gap: 3rem;
   }
 }
 
 .story-main {
   min-width: 0;
-  max-width: 36rem;
+  max-width: 46rem;
 }
 
 .story-figure {
@@ -3705,7 +3778,7 @@ a:hover {
 .story-tips-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3729,6 +3802,7 @@ a:hover {
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
+  max-width: 340px;
   color-scheme: only light;
 }
 
@@ -3769,7 +3843,7 @@ a:hover {
 .story-ad-label {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -3857,7 +3931,7 @@ a:hover {
 .schools-closings-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -3940,7 +4014,7 @@ a:hover {
 
 .schools-closings-status {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4021,7 +4095,7 @@ a:hover {
 .schools-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4083,7 +4157,7 @@ a:hover {
 
 .schools-toggle-tab {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4122,7 +4196,7 @@ a:hover {
 .schools-district-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -4239,7 +4313,7 @@ a:hover {
 
 .schools-datebox-dow {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #2a6f6c;
@@ -4255,7 +4329,7 @@ a:hover {
 
 .schools-datebox-month {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #7a7060;
@@ -4320,7 +4394,7 @@ a:hover {
 .search-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4382,7 +4456,7 @@ a:hover {
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -4436,7 +4510,7 @@ a:hover {
 .search-meta {
   margin: 0.2rem 0 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4461,7 +4535,7 @@ a:hover {
 .local-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4497,7 +4571,7 @@ a:hover {
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -4617,7 +4691,7 @@ a:hover {
 .not-found-kicker {
   margin: 0;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4838,7 +4912,7 @@ a:hover {
 .email-this-morning-label {
   margin: 0 0 0.75rem;
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -5055,7 +5129,7 @@ a:hover {
   border: 1px solid var(--rule);
   background: var(--paper);
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -5111,7 +5185,7 @@ a:hover {
   padding-bottom: 0.35rem;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;

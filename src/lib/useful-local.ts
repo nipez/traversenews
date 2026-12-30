@@ -74,7 +74,7 @@ const TRAVERSE_LOCAL_GROUPS: readonly LocalGroup[] = [
       {
         href: "https://grandtraversebuilders.com/",
         label: "Builders",
-        dek: "Trades directory, not news",
+        dek: "Local builders directory",
       },
       {
         href: "https://dennosmuseum.org/",

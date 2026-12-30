@@ -59,9 +59,9 @@ export function publicMetaDescriptions() {
       getSite().id === "traverse"
         ? "Are Traverse City schools closed today? Live TCAPS and Grand Traverse-area snow-day closings, district calendars, half days, and school board coverage on traverse.news."
         : `Important school dates in ${place}: half days, no-school days, conferences, and breaks by district.`,
-    civic: `City and county meetings in ${place} — agendas and civic calendar listings on ${mark}.`,
+    civic: `City, county, township, and school board meetings in ${place} — agendas from city and county calendars on ${mark}.`,
     shows: `Movies and live theatre showtimes in ${place}, grouped by venue on ${mark}.`,
-    local: `Useful ${place} directories — city offices, maps, and outbound links when you need a number.`,
+    local: `Useful ${place} links — places to go, trails, and offices when you need a number or a map.`,
     about: site.pageCopy.aboutDek,
     email: `The ${place} morning email: original news when we have it, plus events, civic, schools, and sports.`,
     emailArchive: `Past morning emails from ${mark}.`,
@@ -136,6 +136,7 @@ export function publicPageMeta(
     title: absoluteTitle ? { absolute: segment } : segment,
     ...(Object.keys(alternates).length > 0 ? { alternates } : {}),
     openGraph: {
+      type: "website",
       ...og,
       title: full,
       ...(description ? { description } : {}),

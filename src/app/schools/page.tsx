@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
 import { JsonLd } from "@/components/JsonLd";
+import { MobileInlineSignup } from "@/components/MobileInlineSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SchoolClosingsPanel } from "@/components/SchoolClosingsPanel";
 import { SchoolsBreaksStrip } from "@/components/SchoolsBreaksStrip";
@@ -143,6 +144,7 @@ export default async function SchoolsPage() {
           </p>
           <SchoolsDistrictToggle districts={snap.districts} />
           <SchoolsFaq items={faqs} />
+          <MobileInlineSignup pitch="schools" />
         </div>
 
         <DeskRail active="/schools" signupPitch="schools" />

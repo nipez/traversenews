@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
 
+export function generateMetadata() {
+  return {
+    title: "Page not found",
+  };
+}
+
 export default function NotFound() {
   return (
-    <PublicShell active="/" header="compact">
+    <PublicShell active="" header="compact">
       <div className="not-found-page">
         <p className="not-found-kicker">Missing</p>
         <h1 className="not-found-hed">404</h1>

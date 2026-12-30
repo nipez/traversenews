@@ -27,7 +27,7 @@ export default async function ResultsPage() {
   const place = getSite().place;
 
   return (
-    <PublicShell active="/" header="compact">
+    <PublicShell active="/results" header="compact">
       <JsonLd
         data={breadcrumbListJsonLd([
           { name: "Today", path: "/" },
@@ -44,8 +44,9 @@ export default async function ResultsPage() {
         <div className="about-essay results-main">
           {snap.groups.length === 0 ? (
             <p className="results-empty">
-              No event results stories yet. When the desk publishes a tagged
-              original (for example Iceman Cometh), it lands here.
+              No results stories on the hub yet. Race finishes and festival
+              tallies from recurring local events, such as the Iceman Cometh,
+              will collect here.
             </p>
           ) : (
             <div className="results-groups">

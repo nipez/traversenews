@@ -412,20 +412,116 @@ export function athleticsWeekDayBounds(
   };
 }
 
+const ATHLETICS_LEVEL_RE =
+  /\b(junior varsity|jr\.?\s*varsity|j\.?v\.?|freshman|frosh|varsity)\b/i;
+
+function athleticsLevelKey(title: string): string {
+  const t = title.toLowerCase();
+  if (/\b(junior varsity|jr\.?\s*varsity|j\.?v\.?)\b/.test(t)) return "jv";
+  if (/\b(freshman|frosh)\b/.test(t)) return "fr";
+  if (/\bvarsity\b/.test(t)) return "v";
+  return "open";
+}
+
+function athleticsSportKey(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(ATHLETICS_LEVEL_RE, " ")
+    .replace(/\b(boys|girls|coed)\b/g, " ")
+    .replace(/\b(vs\.?|at|versus)\b.*$/i, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function athleticsNameKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/\b(high school|hs|school|jr\/sr|middle)\b/g, " ")
+    .replace(/\btraverse city\b/g, "tc")
+    .replace(/\btc\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function athleticsOpponentKey(game: AthleticsGame): string {
+  const title = game.title;
+  const vs = title.match(/\b(?:vs\.?|versus|at|—|-)\s+(.+)$/i);
+  if (vs?.[1]) return athleticsNameKey(vs[1]);
+  return "";
+}
+
+function athleticsTeamKey(game: AthleticsGame): string {
+  return athleticsNameKey(athleticsSchoolLabel(game));
+}
+
+/** Same contest listed under both schools on the same Detroit day. */
+export function athleticsMatchupKey(game: AthleticsGame): string {
+  const day = detroitDayKey(game.starts_at);
+  const time = game.time_unknown
+    ? "unk"
+    : new Date(game.starts_at).toISOString().slice(11, 16);
+  const a = athleticsTeamKey(game);
+  const b = athleticsOpponentKey(game);
+  const pair = b ? [a, b].sort().join("|") : `${a}|tba`;
+  return [day, time, athleticsLevelKey(game.title), athleticsSportKey(game.title), pair].join(
+    "|",
+  );
+}
+
+export function athleticsHasOpponent(game: AthleticsGame): boolean {
+  return Boolean(athleticsOpponentKey(game));
+}
+
+/** Public title: keep printed opponent; never invent one. */
+export function athleticsDisplayTitle(game: AthleticsGame): string {
+  const title = game.title.trim();
+  if (!title) return "Game";
+  if (athleticsHasOpponent(game)) return title;
+  return title;
+}
+
+/**
+ * Keep one row when Central vs West appears on both school calendars.
+ * Prefer the home / "vs." listing when both exist.
+ */
+export function dedupeAthleticsMatchups(games: AthleticsGame[]): AthleticsGame[] {
+  const byKey = new Map<string, AthleticsGame>();
+  for (const game of games) {
+    const key = athleticsMatchupKey(game);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, game);
+      continue;
+    }
+    const newHome = /\bvs\.?\b/i.test(game.title);
+    const oldHome = /\bvs\.?\b/i.test(existing.title);
+    const preferNew =
+      (newHome && !oldHome) ||
+      (newHome === oldHome &&
+        athleticsHasOpponent(game) &&
+        !athleticsHasOpponent(existing));
+    if (preferNew) byKey.set(key, game);
+  }
+  return Array.from(byKey.values()).sort(
+    (a, b) =>
+      new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+  );
+}
+
 function selectAthleticsInDayBounds(
   games: AthleticsGame[],
   startKey: string,
   endKey: string,
 ): AthleticsGame[] {
-  return sanitizeStoredAthletics(games)
-    .games.filter((g) => {
+  return dedupeAthleticsMatchups(
+    sanitizeStoredAthletics(games).games.filter((g) => {
       const key = detroitDayKey(g.starts_at);
       return key >= startKey && key <= endKey;
-    })
-    .sort(
-      (a, b) =>
-        new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
-    );
+    }),
+  ).sort(
+    (a, b) =>
+      new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+  );
 }
 
 export function selectThisWeekAthletics(

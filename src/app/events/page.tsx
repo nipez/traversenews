@@ -1,5 +1,6 @@
 import { DeskRail } from "@/components/DeskRail";
 import { EventTipsForm } from "@/components/EventTipsForm";
+import { MobileInlineSignup } from "@/components/MobileInlineSignup";
 import { OfficialCalendars } from "@/components/OfficialCalendars";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
@@ -127,6 +128,7 @@ export default async function EventsPage() {
           <OfficialCalendars links={getSite().eventsHandoffs} />
 
           <EventTipsForm />
+          <MobileInlineSignup />
         </div>
         <DeskRail
           active="/events"

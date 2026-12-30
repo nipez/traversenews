@@ -52,13 +52,39 @@ export function normalizeEventName(raw: unknown): string | null {
   return name.slice(0, 80);
 }
 
+/** Recurring local classics — title match when Desk tags are missing. */
+const EVENT_RESULT_TITLE_HINTS: Array<{ re: RegExp; name: string }> = [
+  { re: /\biceman\b/i, name: "Iceman Cometh" },
+  { re: /\bbayshore\b/i, name: "Bayshore Marathon" },
+  { re: /\bnational cherry festival\b/i, name: "National Cherry Festival" },
+];
+
+export function inferEventNameFromTitle(title: string): string | null {
+  const t = title.trim();
+  if (!t) return null;
+  for (const hint of EVENT_RESULT_TITLE_HINTS) {
+    if (hint.re.test(t)) return hint.name;
+  }
+  return null;
+}
+
+export function eventResultNameForStory(
+  story: Pick<Story, "event_result" | "event_name" | "title">,
+): string | null {
+  const tagged = normalizeEventName(story.event_name);
+  if (story.event_result && tagged) return tagged;
+  return inferEventNameFromTitle(story.title ?? "");
+}
+
 export function isEventResultStory(
-  story: Pick<Story, "is_original" | "event_result" | "event_name" | "slug">,
+  story: Pick<
+    Story,
+    "is_original" | "event_result" | "event_name" | "slug" | "title"
+  >,
 ): boolean {
   if (!story.is_original) return false;
-  if (!story.event_result) return false;
   if (!story.slug?.trim()) return false;
-  return Boolean(normalizeEventName(story.event_name));
+  return Boolean(eventResultNameForStory(story));
 }
 
 export function eventResultFieldsFromDraft(draft: OriginalDraft): {
@@ -85,7 +111,7 @@ export function buildEventResultCards(
   const cards: EventResultCard[] = [];
   for (const story of stories) {
     if (!isEventResultStory(story)) continue;
-    const event_name = normalizeEventName(story.event_name)!;
+    const event_name = eventResultNameForStory(story)!;
     const slug = story.slug!.trim();
     const url =
       story.url?.trim() ||
@@ -166,13 +192,17 @@ export function buildResultsSnapshotFromOriginalCards(
     published_at: string;
     event_result?: boolean;
     event_name?: string | null;
+    is_original?: boolean;
   }>,
   at = new Date(),
 ): PublicResultsSnapshot {
   const list: EventResultCard[] = [];
   for (const card of cards) {
-    if (!card.event_result) continue;
-    const event_name = normalizeEventName(card.event_name);
+    const event_name = eventResultNameForStory({
+      event_result: card.event_result,
+      event_name: card.event_name,
+      title: card.title,
+    });
     if (!event_name) continue;
     const slug = card.slug?.trim();
     if (!slug) continue;

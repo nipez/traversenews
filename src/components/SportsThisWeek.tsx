@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import {
   getAthleticsCoreSchools,
   getAthleticsSurroundingSchools,
+  athleticsDisplayTitle,
+  athleticsHasOpponent,
   displayAthleticsSchool,
   filterAthleticsSlate,
   gameMatchesSchoolFilter,
@@ -53,7 +55,13 @@ function WeekDayList({
                         : "sports-week-title"
                     }
                   >
-                    {game.title}
+                    {athleticsDisplayTitle(game)}
+                    {!athleticsHasOpponent(game) ? (
+                      <span className="sports-week-opponent-missing">
+                        {" "}
+                        · Opponent not listed
+                      </span>
+                    ) : null}
                   </span>
                   {game.place ? (
                     <span className="sports-week-place">{game.place}</span>

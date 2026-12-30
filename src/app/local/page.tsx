@@ -28,7 +28,7 @@ export default async function LocalPage() {
         kicker={getSite().localKicker}
         title="Useful local"
         header={headers.headers.local}
-        dek="Standing outbound directories and places."
+        dek="Places to go, trails, and useful local links when you need a map or a number."
       />
       <div className="about-layout local-layout">
         <div className="about-essay local-main">
