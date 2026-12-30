@@ -1,5 +1,10 @@
 import Link from "next/link";
+import { ArchiveMonthGroups } from "@/components/ArchiveMonthGroups";
 import { PublicShell } from "@/components/PublicShell";
+import {
+  emailLeadIsDeskOriginal,
+  groupArchiveByMonth,
+} from "@/lib/email-archive";
 import { formatEmailEditionLabel } from "@/lib/email-editions";
 import {
   publicMetaDescriptions,
@@ -20,6 +25,7 @@ export function generateMetadata() {
 export default async function EmailArchivePage() {
   const snap = await getEmailArchiveSnapshot();
   const editions = snap.letters;
+  const groups = groupArchiveByMonth(editions);
 
   return (
     <PublicShell active="/" header="compact">
@@ -40,8 +46,8 @@ export default async function EmailArchivePage() {
             .
           </p>
         ) : (
-          <ul className="mt-8">
-            {editions.map((edition) => (
+          <ArchiveMonthGroups groups={groups}>
+            {(edition) => (
               <li key={edition.date} className="border-t border-rule py-4">
                 <Link
                   href={`/email/${edition.date}`}
@@ -49,11 +55,22 @@ export default async function EmailArchivePage() {
                 >
                   {formatEmailEditionLabel(edition.date)}
                 </Link>
+                {edition.lead?.title ? (
+                  <p className="mt-1 font-serif text-base text-ink">
+                    {edition.lead.title}
+                  </p>
+                ) : null}
                 <p className="mt-1 text-sm text-muted">
                   {edition.around.length} headlines
-                  {edition.lead ? " · lead original" : ""}
-                  {edition.alerts.length ? ` · ${edition.alerts.length} alert${edition.alerts.length === 1 ? "" : "s"}` : ""}
-                  {edition.tonight.length ? ` · ${edition.tonight.length} coming up` : ""}
+                  {emailLeadIsDeskOriginal(edition.lead)
+                    ? " · lead original"
+                    : ""}
+                  {edition.alerts.length
+                    ? ` · ${edition.alerts.length} alert${edition.alerts.length === 1 ? "" : "s"}`
+                    : ""}
+                  {edition.tonight.length
+                    ? ` · ${edition.tonight.length} coming up`
+                    : ""}
                   {" · captured "}
                   {new Date(edition.captured_at).toLocaleString("en-US", {
                     timeZone: "America/Detroit",
@@ -62,8 +79,8 @@ export default async function EmailArchivePage() {
                   })}
                 </p>
               </li>
-            ))}
-          </ul>
+            )}
+          </ArchiveMonthGroups>
         )}
       </div>
     </PublicShell>

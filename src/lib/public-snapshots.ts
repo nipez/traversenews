@@ -76,6 +76,7 @@ import type {
   EditionSnapshot,
   EditionStoryCard,
   EmailEditionSnapshot,
+  EmailLetterSendRecord,
   EmailStoryCard,
   EventItem,
   PageCopy,
@@ -260,6 +261,8 @@ export type PublicEmailArchiveSnapshot = {
   v: 1;
   captured_at: string;
   letters: EmailEditionSnapshot[];
+  /** Live send markers keyed by Detroit date. Missing on older snapshots. */
+  sends?: Record<string, EmailLetterSendRecord>;
 };
 
 export type PublicOriginalCard = {
@@ -721,7 +724,13 @@ export function buildEmailArchiveSnapshot(
   const letters = [...(data.email_editions ?? [])].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
-  return { v: 1, captured_at: at.toISOString(), letters };
+  const sends: Record<string, EmailLetterSendRecord> = {};
+  for (const [date, record] of Object.entries(data.email_letter_sends ?? {})) {
+    if (record && typeof record.sent_at === "string") {
+      sends[date] = record;
+    }
+  }
+  return { v: 1, captured_at: at.toISOString(), letters, sends };
 }
 
 export function buildOriginalsSnapshot(

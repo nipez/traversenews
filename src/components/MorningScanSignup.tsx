@@ -84,7 +84,7 @@ export function MorningScanSignup({
         ) : (
           <p className="sources-signup-note">
             Weekdays and Saturdays.{" "}
-            <a href="/email">See yesterday&apos;s letter</a>
+            <a href="/email">Read this morning&apos;s letter</a>
           </p>
         )}
       </section>
@@ -148,7 +148,7 @@ export function MorningScanSignup({
           </p>
         ) : (
           <p className="signup-banner-more">
-            <a href="/email">See yesterday&apos;s letter</a>
+            <a href="/email">Read this morning&apos;s letter</a>
           </p>
         )}
       </section>
@@ -227,7 +227,7 @@ export function MorningScanSignup({
             href="/email"
             className="font-bold text-teal underline-offset-2 hover:underline"
           >
-            See yesterday&apos;s
+            Read this morning&apos;s letter
           </a>
         </p>
       )}

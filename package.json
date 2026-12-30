@@ -42,6 +42,8 @@
     "test:same-story-followup": "tsx scripts/test-same-story-followup.ts",
     "test:followup-index-speed": "tsx scripts/test-followup-index-speed.ts",
     "test:homepage-bay-lock": "tsx scripts/test-homepage-bay-lock.ts",
+    "test:email-archive-qc": "tsx scripts/test-email-archive-qc.tsx",
+    "test:edition-home-mixer": "tsx scripts/test-edition-home-mixer.ts",
     "test:home-bay-published-at": "tsx scripts/test-home-bay-published-at.ts",
     "test:desk-pull-flash": "tsx scripts/test-desk-pull-flash.ts",
     "test:text-encoding": "tsx scripts/test-text-encoding.ts",

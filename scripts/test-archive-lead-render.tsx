@@ -107,12 +107,24 @@ function main() {
     "wire around stays linked",
   );
   assert.ok(
-    letterHtml.includes('href="/email/unsubscribe"'),
-    "footer unsubscribe points at /email/unsubscribe",
+    !letterHtml.includes("Unsubscribe"),
+    "public archive letter must not show Unsubscribe",
   );
   assert.ok(
-    !letterHtml.includes('href="/unsubscribe"'),
-    "footer must not use bare /unsubscribe",
+    !letterHtml.includes('href="/email/unsubscribe"'),
+    "public archive letter must not link unsubscribe",
+  );
+  assert.ok(
+    letterHtml.includes("Archive copy (not sent)"),
+    "unsent archive letter keeps the unsent label",
+  );
+  assert.ok(
+    letterHtml.includes("This morning"),
+    "archive letter links this morning’s letter",
+  );
+  assert.ok(
+    !letterHtml.includes("Live preview"),
+    "archive letter must not say Live preview",
   );
   assert.ok(
     letterHtml.includes("Know someone in Traverse City who hates checking six sites"),
