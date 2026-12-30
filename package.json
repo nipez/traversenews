@@ -25,6 +25,7 @@
     "test:sources-directory": "tsx scripts/test-sources-directory.ts",
     "test:school-closings": "tsx scripts/test-school-closings.ts",
     "test:event-results": "tsx scripts/test-event-results.ts",
+    "test:qc-sections": "tsx scripts/test-qc-sections.ts",
     "test:alerts-sources": "tsx scripts/test-alerts-sources.ts",
     "test:aa-listings": "tsx scripts/test-aa-listings.ts",
     "test:weather": "tsx scripts/test-weather.ts",
