@@ -41,6 +41,7 @@
     "test:same-story-followup": "tsx scripts/test-same-story-followup.ts",
     "test:followup-index-speed": "tsx scripts/test-followup-index-speed.ts",
     "test:homepage-bay-lock": "tsx scripts/test-homepage-bay-lock.ts",
+    "test:home-bay-published-at": "tsx scripts/test-home-bay-published-at.ts",
     "test:desk-pull-flash": "tsx scripts/test-desk-pull-flash.ts",
     "test:text-encoding": "tsx scripts/test-text-encoding.ts",
     "dev:ann-arbor": "SITE_ID=ann-arbor NEXT_PUBLIC_SITE_ID=ann-arbor NEXT_PUBLIC_SITE_URL=http://localhost:3000 next dev",
