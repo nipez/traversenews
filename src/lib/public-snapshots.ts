@@ -26,7 +26,7 @@ import {
 import {
   buildEmailEditionSnapshot,
   emailDetroitDateKey,
-  selectFreshAroundTheBay,
+  selectHomeAroundTheBay,
 } from "@/lib/email-editions";
 import { detroitDateKey } from "@/lib/editions";
 import {
@@ -76,6 +76,7 @@ import type {
   EditionSnapshot,
   EditionStoryCard,
   EmailEditionSnapshot,
+  EmailStoryCard,
   EventItem,
   PageCopy,
   SchoolCalendarItem,
@@ -370,6 +371,34 @@ function toAroundFromEditionCard(
   };
 }
 
+/** Morning-letter card → public homepage Around card (enrich from clusters). */
+function toAroundFromEmailCard(
+  card: Pick<EmailStoryCard, "title" | "dek" | "url" | "sources">,
+  clusters: ClusteredStory[],
+): PublicAroundCard {
+  const byUrl = clusters.find((c) => c.url === card.url);
+  if (byUrl) {
+    return {
+      ...toAround(byUrl),
+      title: card.title,
+      dek: card.dek,
+    };
+  }
+  return {
+    id: `letter_${card.url}`,
+    title: card.title,
+    dek: card.dek,
+    url: card.url,
+    published_at: "",
+    sources: card.sources.map((name) => ({ id: "", name })),
+    is_original: false,
+    byline: null,
+    slug: null,
+    image_url: null,
+    body: null,
+  };
+}
+
 function toAlert(a: {
   id: string;
   title: string;
@@ -400,21 +429,35 @@ export function buildHomeSnapshot(data: AppData, at = new Date()): PublicHomeSna
   });
   // Drop every card that already ran in a past letter or homepage edition.
   // Staff original lead stays even if it also ran yesterday — never invent a lead.
-  // Desk lock on today’s edition wins over the auto hard-news mixer.
+  // Desk lock on today’s homepage edition wins over everything else.
+  // Otherwise prefer today’s locked morning-letter cards, then hard-news
+  // backfill to 8–10 so the main column balances the right rail.
   const todayKey = detroitDateKey(at);
   const todayEdition = (data.editions ?? []).find((e) => e.date === todayKey);
   const aroundLocked = Boolean(
     todayEdition?.around_locked && Array.isArray(todayEdition.around),
   );
+  const lead = originals[0] ?? null;
   const around: PublicAroundCard[] = aroundLocked
     ? todayEdition!.around.map((card) =>
         toAroundFromEditionCard(card, clusters),
       )
-    : selectFreshAroundTheBay(clusters, data.editions, at, {
-        maxUpNorth: 3,
-        email_editions: data.email_editions,
-      }).map(toAround);
-  const lead = originals[0] ?? null;
+    : (() => {
+        const { seeded, backfill } = selectHomeAroundTheBay(
+          clusters,
+          data.editions,
+          data.email_editions,
+          at,
+          {
+            homepageLeadUrl: lead?.url ?? null,
+            maxUpNorth: 3,
+          },
+        );
+        return [
+          ...seeded.map((card) => toAroundFromEmailCard(card, clusters)),
+          ...backfill.map(toAround),
+        ];
+      })();
   const weekendEvents = selectTonightEvents(data.events, data.sources, {
     now: at,
     limit: 6,

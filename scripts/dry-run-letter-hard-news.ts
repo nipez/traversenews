@@ -59,6 +59,22 @@ assert.equal(
   false,
   "Polka Fest stays eligible for the letter body",
 );
+assert.equal(
+  isLifestyleJunk({
+    title: "Lovina's Amish Kitchen: Lovina remembers Mose",
+    url: "https://www.record-eagle.com/news/food/lovinas-amish-kitchen-mose/article_abc.html",
+  }),
+  true,
+  "Lovina food column is lifestyle junk",
+);
+assert.equal(
+  isLifestyleJunk({
+    title: "5Loaves2Fish dishes out nourishment for body and soul",
+    url: "https://www.record-eagle.com/news/lifestyles/5loaves2fish/",
+  }),
+  true,
+  "5Loaves2Fish food column is lifestyle junk",
+);
 
 assert.equal(
   looksLikeHardNews({

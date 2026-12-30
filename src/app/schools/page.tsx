@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { DeskRail } from "@/components/DeskRail";
 import { JsonLd } from "@/components/JsonLd";
-import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SchoolClosingsPanel } from "@/components/SchoolClosingsPanel";
 import { SchoolsBreaksStrip } from "@/components/SchoolsBreaksStrip";
@@ -119,7 +118,6 @@ export default async function SchoolsPage() {
         header={headers.headers.schools}
         dek="TCAPS and Grand Traverse-area closings, snow days, and district calendars — half days, no-school, conferences, and breaks."
       />
-      <MorningScanSignup variant="banner" pitch="schools" />
       <div className="about-layout schools-layout">
         <div className="about-essay schools-main">
           <p className="schools-intro">

@@ -64,6 +64,13 @@ export const BAY_AROUND_MIN_FRESH = 8;
 /** Soft ceiling for Around-the-bay cards on homepage / dated editions. */
 export const BAY_AROUND_MAX = 18;
 
+/**
+ * Public homepage Around target: enough cards for 4–5 rows in the 2-column
+ * grid so the main column balances the right rail.
+ */
+export const HOME_AROUND_TARGET_MIN = 8;
+export const HOME_AROUND_TARGET_MAX = 10;
+
 /** Wide candidate pool so scored top-24 cannot trap the bay in yesterday’s pile. */
 export const BAY_CANDIDATE_POOL = 48;
 
@@ -779,6 +786,15 @@ export function selectFreshAroundTheBay(
   options: {
     maxUpNorth?: number;
     preferHardNews?: boolean;
+    /** Soft ceiling for returned cards (homepage uses 8–10). */
+    limit?: number;
+    /** Homepage backfill: keep crime/fire out of auto bay. */
+    excludeCrimeFire?: boolean;
+    /**
+     * Extra identities (URL / title) already seeded onto the homepage
+     * (e.g. today’s locked morning-letter cards).
+     */
+    extraExclude?: Set<string>;
     /** Morning-letter archive — required for cross-surface exclusion. */
     email_editions?: EmailEditionSnapshot[] | null;
   } = {},
@@ -796,7 +812,11 @@ export function selectFreshAroundTheBay(
     priorCards,
     priorFollowUps,
   );
+  if (options.extraExclude) {
+    for (const id of options.extraExclude) bayExclude.add(id);
+  }
   const priorTitles = corpus.recentCards.map((c) => c.title);
+  const max = options.limit ?? BAY_AROUND_MAX;
 
   // Rank unused stories first — do not score a pool dominated by already-run heads.
   const unused = clusters.filter(
@@ -814,16 +834,102 @@ export function selectFreshAroundTheBay(
     maxEyesOnly: 2,
     maxUpNorth: options.maxUpNorth ?? 3,
     preferHardNews: options.preferHardNews ?? true,
+    excludeCrimeFire: options.excludeCrimeFire ?? false,
     now: at,
   });
 
   return pickFreshAroundForLetter(
     candidates,
     bayExclude,
-    BAY_AROUND_MAX,
+    max,
     priorTitles,
     priorFollowUps,
   );
+}
+
+/**
+ * Public homepage Around the bay (when Desk has not locked a homepage
+ * edition override): seed with today’s Desk-locked morning-letter cards
+ * (locked Around + locked non-original lead when it differs from the
+ * homepage staff lead), then backfill to 8–10 unique hard-news cards.
+ */
+export function selectHomeAroundTheBay(
+  clusters: ClusteredStory[],
+  editions: EditionSnapshot[] | null | undefined,
+  email_editions: EmailEditionSnapshot[] | null | undefined,
+  at: Date,
+  options: {
+    homepageLeadUrl?: string | null;
+    maxUpNorth?: number;
+  } = {},
+): {
+  seeded: Array<{
+    title: string;
+    dek: string;
+    url: string;
+    sources: string[];
+  }>;
+  backfill: ClusteredStory[];
+} {
+  const today = emailDetroitDateKey(at);
+  const letter = (email_editions ?? []).find((e) => e.date === today);
+  const seeded: Array<{
+    title: string;
+    dek: string;
+    url: string;
+    sources: string[];
+  }> = [];
+  const seedExclude = new Set<string>();
+
+  const pushSeed = (card: {
+    title: string;
+    dek?: string;
+    url: string;
+    sources?: string[];
+    desk_original?: boolean;
+  }) => {
+    if (card.desk_original) return;
+    if (!card.url?.trim() || !card.title?.trim()) return;
+    if (wasInPriorLetter(card, seedExclude)) return;
+    if (
+      options.homepageLeadUrl &&
+      normalizeLetterUrl(card.url) &&
+      normalizeLetterUrl(card.url) ===
+        normalizeLetterUrl(options.homepageLeadUrl)
+    ) {
+      return;
+    }
+    addIdentity(seedExclude, card);
+    seeded.push({
+      title: card.title,
+      dek: card.dek ?? "",
+      url: card.url,
+      sources: card.sources ?? [],
+    });
+  };
+
+  // Locked non-original letter lead first when it is not the homepage lead.
+  if (letter?.lead_locked && letter.lead && !letter.lead.desk_original) {
+    pushSeed(letter.lead);
+  }
+  if (letter?.around_locked && Array.isArray(letter.around)) {
+    for (const card of letter.around) pushSeed(card);
+  }
+
+  const remaining = Math.max(0, HOME_AROUND_TARGET_MAX - seeded.length);
+  const backfill =
+    remaining > 0
+      ? selectFreshAroundTheBay(clusters, editions, at, {
+          maxUpNorth: options.maxUpNorth ?? 3,
+          preferHardNews: true,
+          excludeCrimeFire: true,
+          limit: remaining,
+          extraExclude: seedExclude,
+          email_editions,
+        })
+      : [];
+
+  return { seeded, backfill };
 }
 
 /**

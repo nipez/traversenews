@@ -400,10 +400,13 @@ export type SaveStorePublicSnapshots = "all" | "email" | "none";
  *
  * `publicSnapshots`:
  * - `"all"` (default) — home + every public surface (includes bay rematch)
- * - `"email"` — morning letter + archive only (Desk letter locks / subject /
- *   preview markers). Skips homepage `selectFreshAroundTheBay` CPU.
+ * - `"email"` — morning letter + archive only (subject / weather / send
+ *   markers that do not change homepage bay). Skips homepage rematch CPU.
  * - `"none"` — persist app_data only (caller warms snapshots itself, or the
  *   change is not public-facing)
+ *
+ * Desk letter Around / lead locks use `"all"` so the public homepage bay
+ * (which prefers today’s locked letter cards) stays in sync.
  */
 export async function saveStore(
   data: AppData,
@@ -992,8 +995,15 @@ export async function snapshotTodaysEmailEdition(
     lead_locked: leadLocked,
   });
   data.email_editions = upsertEmailEdition(data.email_editions, snapshot);
-  // Letter capture does not change the homepage bay — skip full rematch.
-  await saveStore(data, { publicSnapshots: "email" });
+  // Locked letter lead/Around feed the public homepage bay — rematch home
+  // when a lock is in play so pull/snapshot keeps the main column in sync.
+  const rematchHome = Boolean(
+    (aroundLocked && Array.isArray(snapshot.around)) ||
+      (leadLocked && snapshot.lead),
+  );
+  await saveStore(data, {
+    publicSnapshots: rematchHome ? "all" : "email",
+  });
   return snapshot;
 }
 
@@ -1062,7 +1072,8 @@ export async function setEmailEditionAround(
     // when weather was frozen — rebuild refreshes alerts/tonight/civic/sports
     // from live data (same as a normal snapshot without lock).
     data.email_editions = upsertEmailEdition(data.email_editions, rebuilt);
-    await saveStore(data, { publicSnapshots: "email" });
+    // Clearing the letter Around lock rebuilds homepage from the auto mixer.
+    await saveStore(data, { publicSnapshots: "all" });
     return rebuilt;
   }
 
@@ -1077,7 +1088,8 @@ export async function setEmailEditionAround(
   const data = await loadStore();
   if (!Array.isArray(data.email_editions)) data.email_editions = [];
   data.email_editions = upsertEmailEdition(data.email_editions, next);
-  await saveStore(data, { publicSnapshots: "email" });
+  // Locked letter Around seeds the public homepage bay.
+  await saveStore(data, { publicSnapshots: "all" });
   return next;
 }
 
@@ -1119,7 +1131,8 @@ export async function setEmailEditionLead(
       lead_locked: false,
     });
     data.email_editions = upsertEmailEdition(data.email_editions, rebuilt);
-    await saveStore(data, { publicSnapshots: "email" });
+    // Clearing the letter lead lock may drop a seeded homepage bay card.
+    await saveStore(data, { publicSnapshots: "all" });
     return rebuilt;
   }
 
@@ -1150,7 +1163,8 @@ export async function setEmailEditionLead(
   const data = await loadStore();
   if (!Array.isArray(data.email_editions)) data.email_editions = [];
   data.email_editions = upsertEmailEdition(data.email_editions, next);
-  await saveStore(data, { publicSnapshots: "email" });
+  // Locked non-original letter lead can seed the public homepage bay.
+  await saveStore(data, { publicSnapshots: "all" });
   return next;
 }
 

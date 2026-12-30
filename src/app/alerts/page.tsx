@@ -1,5 +1,4 @@
 import { DeskRail } from "@/components/DeskRail";
-import { MorningScanSignup } from "@/components/MorningScanSignup";
 import { PublicShell } from "@/components/PublicShell";
 import { SectionHero } from "@/components/SectionHero";
 import { filterFreshAlertCards } from "@/lib/alerts";
@@ -69,7 +68,6 @@ export default async function AlertsPage() {
         header={null}
         dek="Official crashes, outages, closures, and warnings. Dated from the agency post — nothing older than three days."
       />
-      <MorningScanSignup variant="banner" pitch="alerts" />
       <div className="about-layout alerts-layout">
         <div className="about-essay alerts-main">
           <AlertsList items={snap.alerts} />

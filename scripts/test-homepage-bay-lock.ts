@@ -1,11 +1,17 @@
 /**
- * Dry-run / unit checks: homepage Around prefers hard news by default, and
- * Desk can lock today’s edition bay independent of the morning letter.
+ * Dry-run / unit checks: homepage Around prefers hard news by default,
+ * syncs Desk-locked morning-letter cards (8–10 target), and Desk can lock
+ * today’s homepage edition bay independent of the morning letter.
  *
  *   npx tsx scripts/test-homepage-bay-lock.ts
+ *   npm run test:homepage-bay-lock
  */
 import assert from "node:assert/strict";
-import { looksLikeHardNews } from "../src/lib/around";
+import {
+  isLifestyleJunk,
+  looksLikeCrimeOrFire,
+  looksLikeHardNews,
+} from "../src/lib/around";
 import {
   BAY_AROUND_MAX,
   buildEditionSnapshot,
@@ -13,7 +19,10 @@ import {
 } from "../src/lib/editions";
 import {
   buildEmailEditionSnapshot,
+  HOME_AROUND_TARGET_MAX,
+  HOME_AROUND_TARGET_MIN,
   selectFreshAroundTheBay,
+  selectHomeAroundTheBay,
 } from "../src/lib/email-editions";
 import { buildHomeSnapshot } from "../src/lib/public-snapshots";
 import { clusterStories } from "../src/lib/pull/cluster";
@@ -22,6 +31,7 @@ import type {
   EditionSnapshot,
   EditionStoryCard,
   EmailEditionSnapshot,
+  EmailStoryCard,
   Source,
   Story,
 } from "../src/lib/types";
@@ -172,6 +182,63 @@ const stories: Story[] = [
     published_at: "2026-09-12T11:00:00.000Z",
   }),
   story({
+    id: "hard_parking",
+    title: "City considers downtown parking rate changes this fall",
+    url: "https://www.traverseticker.com/news/parking-rate-changes/",
+    source_id: "src_ticker",
+    published_at: "2026-09-12T11:30:00.000Z",
+  }),
+  story({
+    id: "hard_budget",
+    title: "County board reviews midyear budget amendments Tuesday",
+    url: "https://www.record-eagle.com/county-budget-amendments",
+    source_id: "src_re",
+    published_at: "2026-09-12T11:15:00.000Z",
+  }),
+  story({
+    id: "hard_survey",
+    title: "Traverse City launches housing survey for renters and owners",
+    url: "https://www.interlochenpublicradio.org/2026/09/12/housing-survey/",
+    source_id: "src_ipr",
+    published_at: "2026-09-12T10:45:00.000Z",
+  }),
+  story({
+    id: "hard_lawsuit",
+    title: "Lawsuit challenges township short-term rental ordinance",
+    url: "https://www.traverseticker.com/news/str-lawsuit/",
+    source_id: "src_ticker",
+    published_at: "2026-09-12T10:30:00.000Z",
+  }),
+  story({
+    id: "hard_spill",
+    title: "State probes fuel spill near Boardman River boat launch",
+    url: "https://www.interlochenpublicradio.org/2026/09/12/boardman-spill/",
+    source_id: "src_ipr",
+    published_at: "2026-09-12T10:15:00.000Z",
+  }),
+  story({
+    id: "food_lovina",
+    title:
+      "Lovina's Amish Kitchen: Lovina remembers Mose and reflects on life’s changing seasons",
+    url: "https://www.record-eagle.com/news/food/lovinas-amish-kitchen-mose/article_abc.html",
+    source_id: "src_re",
+    published_at: "2026-09-12T09:45:00.000Z",
+  }),
+  story({
+    id: "food_loaves",
+    title: "5Loaves2Fish dishes out nourishment for body and soul",
+    url: "https://www.record-eagle.com/news/food/5loaves2fish-leland/article_def.html",
+    source_id: "src_re",
+    published_at: "2026-09-12T09:30:00.000Z",
+  }),
+  story({
+    id: "fire_metz",
+    title: "Fatal house fire kills one in Metz Township",
+    url: "https://www.9and10news.com/2026/09/12/metz-house-fire/",
+    source_id: "src_910",
+    published_at: "2026-09-12T09:00:00.000Z",
+  }),
+  story({
     id: "polka",
     title: "Cedar Polka Fest dances August away",
     url: "https://glenarborsun.com/cedar-polka-fest-dances-august-away/",
@@ -179,6 +246,38 @@ const stories: Story[] = [
     published_at: "2026-09-12T10:00:00.000Z",
   }),
 ];
+
+assert.equal(
+  isLifestyleJunk({
+    title:
+      "Lovina's Amish Kitchen: Lovina remembers Mose and reflects on life’s changing seasons",
+    url: "https://www.record-eagle.com/news/food/lovinas-amish-kitchen-mose/article_abc.html",
+  }),
+  true,
+  "Lovina food column is lifestyle junk",
+);
+assert.equal(
+  isLifestyleJunk({
+    title: "5Loaves2Fish dishes out nourishment for body and soul",
+    url: "https://www.record-eagle.com/news/food/5loaves2fish-leland/article_def.html",
+  }),
+  true,
+  "5Loaves2Fish food column is lifestyle junk",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Fatal house fire kills one in Metz Township",
+  }),
+  true,
+  "fatal house fire is crime/fire",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Fatal crash closes M-72 near Acme Friday night",
+  }),
+  true,
+  "fatal crash is crime/fire for homepage backfill",
+);
 
 const data = {
   stories,
@@ -220,6 +319,22 @@ assert.ok(
 assert.ok(
   home.around.some((c) => /data centers|Garfield/i.test(c.title)),
   "public homepage surfaces Garfield ban",
+);
+assert.ok(
+  home.around.length >= HOME_AROUND_TARGET_MIN,
+  `homepage bay targets ≥${HOME_AROUND_TARGET_MIN} cards, got ${home.around.length}`,
+);
+assert.ok(
+  home.around.length <= HOME_AROUND_TARGET_MAX,
+  `homepage bay caps at ${HOME_AROUND_TARGET_MAX} cards, got ${home.around.length}`,
+);
+assert.ok(
+  !home.around.some((c) => /lovina|5loaves2fish|metz township|fatal crash/i.test(c.title)),
+  "homepage auto bay drops food columns, house fire, and fatal crash",
+);
+assert.ok(
+  !home.around.some((c) => /\/news\/food\//i.test(c.url)),
+  "homepage auto bay drops Record-Eagle /news/food/ paths",
 );
 
 const edition = buildEditionSnapshot(data, saturday);
@@ -304,8 +419,138 @@ assert.ok(
 );
 assert.ok(unlocked.around.length <= BAY_AROUND_MAX);
 
+// Morning-letter lock seeds homepage Around, then hard-news backfill to 8–10.
+const letterAround: EmailStoryCard[] = [
+  {
+    title:
+      "Garfield Township puts a 1-year ban on data centers, cryptocurrency mining",
+    dek: "",
+    url: "https://www.interlochenpublicradio.org/2026/09/12/garfield-ban/",
+    sources: ["IPR News"],
+  },
+  {
+    title:
+      "Work in Leelanau Co. but can't afford to live there? Housing advocates want to hear from you",
+    dek: "",
+    url: "https://www.interlochenpublicradio.org/2026/09/12/leelanau-housing/",
+    sources: ["IPR News"],
+  },
+  {
+    title: "FEMA flood aid deadlines approach for April flooding victims",
+    dek: "",
+    url: "https://www.interlochenpublicradio.org/2026/09/12/fema-aid/",
+    sources: ["IPR News"],
+  },
+  {
+    title: "Grand Traverse treasurer under oath on midyear shortfall",
+    dek: "",
+    url: "https://www.record-eagle.com/treasurer-oath",
+    sources: ["Record-Eagle"],
+  },
+  {
+    title: "City considers downtown parking rate changes this fall",
+    dek: "",
+    url: "https://www.traverseticker.com/news/parking-rate-changes/",
+    sources: ["The Ticker"],
+  },
+  {
+    title: "County board reviews midyear budget amendments Tuesday",
+    dek: "",
+    url: "https://www.record-eagle.com/county-budget-amendments",
+    sources: ["Record-Eagle"],
+  },
+];
+
+const letterLockedLead: EmailStoryCard = {
+  title: "City zoning board weighs housing ordinance changes Monday",
+  dek: "",
+  url: "https://www.traverseticker.com/news/zoning-housing-ordinance/",
+  sources: ["The Ticker"],
+};
+
+const dataWithLetterLock = {
+  ...data,
+  email_editions: [
+    {
+      date: todayKey,
+      captured_at: saturday.toISOString(),
+      lead: letterLockedLead,
+      around: letterAround,
+      alerts: [],
+      tonight: [],
+      civic: [],
+      sports: [],
+      lead_locked: true,
+      around_locked: true,
+    } satisfies EmailEditionSnapshot,
+  ],
+} as unknown as AppData;
+
+const letterSyncedHome = buildHomeSnapshot(dataWithLetterLock, saturday);
+assert.equal(
+  letterSyncedHome.around[0]?.url,
+  letterLockedLead.url,
+  "locked non-original letter lead leads homepage Around",
+);
+for (const card of letterAround) {
+  assert.ok(
+    letterSyncedHome.around.some((c) => c.url === card.url),
+    `letter Around card must appear on homepage: ${card.title}`,
+  );
+}
+assert.ok(
+  letterSyncedHome.around.length >= HOME_AROUND_TARGET_MIN,
+  `letter-synced homepage fills to ≥${HOME_AROUND_TARGET_MIN}, got ${letterSyncedHome.around.length}`,
+);
+assert.ok(
+  letterSyncedHome.around.length <= HOME_AROUND_TARGET_MAX,
+  `letter-synced homepage caps at ${HOME_AROUND_TARGET_MAX}, got ${letterSyncedHome.around.length}`,
+);
+assert.ok(
+  !letterSyncedHome.around.some((c) =>
+    /lovina|5loaves2fish|metz township|fatal crash/i.test(c.title),
+  ),
+  "letter-synced backfill still drops food columns / fire / fatal crash",
+);
+const aroundUrls = letterSyncedHome.around.map((c) => c.url);
+assert.equal(
+  new Set(aroundUrls).size,
+  aroundUrls.length,
+  "letter-synced homepage dedupes seeded + backfill cards",
+);
+
+const homeSelect = selectHomeAroundTheBay(
+  clusterStories(dataWithLetterLock.stories, dataWithLetterLock.sources),
+  dataWithLetterLock.editions,
+  dataWithLetterLock.email_editions,
+  saturday,
+);
+assert.equal(homeSelect.seeded.length, 7, "lead + 6 around seeds");
+assert.ok(
+  homeSelect.seeded.length + homeSelect.backfill.length >=
+    HOME_AROUND_TARGET_MIN,
+);
+
+// Explicit homepage edition lock still wins over letter lock.
+const dataBothLocks = {
+  ...dataWithLetterLock,
+  editions: [fridaySoft, lockedEdition],
+} as unknown as AppData;
+const homepageWins = buildHomeSnapshot(dataBothLocks, saturday);
+assert.equal(homepageWins.around.length, 2);
+assert.equal(homepageWins.around[0].url, deskAround[0].url);
+
 console.log("test-homepage-bay-lock: ok");
 console.log(
   `  auto bay (${bay.length}): ${bayTitles.slice(0, 6).join(" · ")}`,
+);
+console.log(
+  `  home auto (${home.around.length}): ${home.around
+    .map((c) => c.title)
+    .slice(0, 4)
+    .join(" · ")}`,
+);
+console.log(
+  `  letter-synced (${letterSyncedHome.around.length}): seeded ${homeSelect.seeded.length} + backfill ${homeSelect.backfill.length}`,
 );
 console.log(`  todayKey=${todayKey}`);
