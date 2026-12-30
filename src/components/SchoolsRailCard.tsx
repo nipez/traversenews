@@ -7,8 +7,10 @@ import Link from "next/link";
 export function SchoolsRailCard() {
   return (
     <section className="schools-rail-card" aria-label="Schools">
-      <p className="schools-rail-kicker">Parents</p>
-      <h2 className="schools-rail-hed">Schools</h2>
+      <div className="schools-rail-head">
+        <p className="schools-rail-kicker">Parents</p>
+        <h2 className="schools-rail-hed">Schools</h2>
+      </div>
       <p className="schools-rail-dek">
         TCAPS and Grand Traverse-area closings, snow days, and district
         calendars.

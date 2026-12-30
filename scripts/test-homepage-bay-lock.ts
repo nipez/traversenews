@@ -239,6 +239,29 @@ const stories: Story[] = [
     published_at: "2026-09-12T09:00:00.000Z",
   }),
   story({
+    id: "boil_union",
+    title: "Boil water advisory issued for parts of Union Township",
+    url: "https://www.9and10news.com/2026/09/12/union-boil-water/",
+    source_id: "src_910",
+    published_at: "2026-09-12T09:10:00.000Z",
+    dek: "Advisory after water service was shut off along Remus Road.",
+  }),
+  story({
+    id: "crash_ludington",
+    title: "Ludington woman critically injured after being struck by car on U.S. 10",
+    url: "https://www.9and10news.com/2026/09/12/ludington-us10/",
+    source_id: "src_910",
+    published_at: "2026-09-12T08:50:00.000Z",
+    dek: "Critically injured after being struck by a vehicle while crossing U.S. 10.",
+  }),
+  story({
+    id: "outage_garfield",
+    title: "Power outage hits parts of Garfield Township after high winds",
+    url: "https://www.9and10news.com/2026/09/12/garfield-outage/",
+    source_id: "src_910",
+    published_at: "2026-09-12T08:40:00.000Z",
+  }),
+  story({
     id: "polka",
     title: "Cedar Polka Fest dances August away",
     url: "https://glenarborsun.com/cedar-polka-fest-dances-august-away/",
@@ -277,6 +300,43 @@ assert.equal(
   }),
   true,
   "fatal crash is crime/fire for homepage backfill",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Boil water advisory issued for parts of Union Township",
+    dek: "The Charter Township of Union has issued a boil water advisory after a loss of water pressure.",
+  }),
+  true,
+  "boil water advisory is alert wire for homepage backfill",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Ludington woman critically injured after being struck by car on U.S. 10",
+    dek: "A 56-year-old Ludington woman was critically injured after being struck by a vehicle.",
+  }),
+  true,
+  "critical-injury pedestrian crash is crime wire for homepage backfill",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Power outage hits parts of Garfield Township after high winds",
+  }),
+  true,
+  "power outage is alert wire for homepage backfill",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Road closed on US-31 near Acme for overnight paving",
+  }),
+  true,
+  "road closure alert is dropped from homepage bay backfill",
+);
+assert.equal(
+  looksLikeCrimeOrFire({
+    title: "Michigan gas prices could increase as fuel tax rises Jan. 1",
+  }),
+  false,
+  "routine policy story is not alert/crime wire",
 );
 
 const data = {
@@ -329,8 +389,12 @@ assert.ok(
   `homepage bay caps at ${HOME_AROUND_TARGET_MAX} cards, got ${home.around.length}`,
 );
 assert.ok(
-  !home.around.some((c) => /lovina|5loaves2fish|metz township|fatal crash/i.test(c.title)),
-  "homepage auto bay drops food columns, house fire, and fatal crash",
+  !home.around.some((c) =>
+    /lovina|5loaves2fish|metz township|fatal crash|boil water|critically injured|power outage|road closed/i.test(
+      c.title,
+    ),
+  ),
+  "homepage auto bay drops food columns, house fire, fatal/critical crashes, and alert wire",
 );
 assert.ok(
   !home.around.some((c) => /\/news\/food\//i.test(c.url)),
