@@ -83,10 +83,12 @@ export default async function SchoolsPage() {
   const springBreakHint =
     preferredSpring.length > 0
       ? preferredSpring
-          .map(
-            (i) =>
-              `${i.district}: ${i.title} (${formatShortDate(i.starts_at)})`,
-          )
+          .map((i) => {
+            const when = i.ends_at
+              ? `${formatShortDate(i.starts_at)} – ${formatShortDate(i.ends_at)}`
+              : formatShortDate(i.starts_at);
+            return `${i.district}: ${i.title} (${when})`;
+          })
           .join(". ") + "."
       : null;
 
@@ -121,10 +123,9 @@ export default async function SchoolsPage() {
       <div className="about-layout schools-layout">
         <div className="about-essay schools-main">
           <p className="schools-intro">
-            This is the hub for Traverse City area schools: live snow-day
-            closings when the desk has them, Important dates for TCAPS and
-            nearby districts, and school board / calendar coverage that also
-            shows up in{" "}
+            Closings and snow days for Traverse City area schools, important
+            dates for TCAPS and nearby districts, and school board coverage
+            that also appears in{" "}
             <Link href="/civic">Civic</Link> and{" "}
             <Link href="/">today&apos;s paper</Link>. Scroll for today&apos;s
             closings, then district calendars — full PDFs stay on the
@@ -137,7 +138,7 @@ export default async function SchoolsPage() {
           <SchoolsBreaksStrip districts={snap.districts} />
           <h2 className="schools-calendar-hed">District calendars</h2>
           <p className="schools-calendar-dek">
-            Official Important dates only. Full calendars link out — we do not
+            Official important dates only. Full calendars link out — we do not
             host PDFs.
           </p>
           <SchoolsDistrictToggle districts={snap.districts} />

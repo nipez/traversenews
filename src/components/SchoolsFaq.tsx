@@ -17,8 +17,8 @@ export function buildSchoolsFaqItems(input: {
   const { place, hasLiveClosings, closingSummary, springBreakHint } = input;
 
   const closedToday = hasLiveClosings
-    ? `Today’s desk list: ${closingSummary}. Scroll up for the live closings strip.`
-    : `No closings are reported on our desk list for today. Check the Closings & snow days strip at the top of this page, your district’s parent alerts, and local TV closings lists for the latest.`;
+    ? `Today’s closings: ${closingSummary}. Scroll up for the closings list.`
+    : `No closings are listed here for today. Check the Closings & snow days strip at the top of this page, your district’s parent alerts, and the 9&10 / UpNorthLive closings lists.`;
 
   const spring = springBreakHint
     ? springBreakHint
@@ -35,7 +35,7 @@ export function buildSchoolsFaqItems(input: {
     },
     {
       question: `Where do I find ${place} school closings and snow days?`,
-      answer: `This page lists today’s desk-reported closings for TCAPS and nearby districts when we have them, plus Important dates (half days, no-school days, conferences, and breaks) by district. For storm mornings, also watch your district’s text alerts and the 9&10 / UpNorthLive closings pages.`,
+      answer: `This page lists today’s closings for TCAPS and nearby districts when they have been checked, plus important dates (half days, no-school days, conferences, and breaks) by district. For storm mornings, also watch your district’s text alerts and the 9&10 / UpNorthLive closings pages.`,
     },
     {
       question: `Where is Grand Traverse-area school board coverage?`,

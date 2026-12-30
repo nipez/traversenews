@@ -201,30 +201,185 @@ export function schoolClosingsForDisplay(
   };
 }
 
-/** Upcoming break-like Important dates (title match only — never invent). */
+export type SchoolBreakHighlight = {
+  title: string;
+  starts_at: string;
+  /** Last Detroit day of a collapsed consecutive range; omitted for a single day. */
+  ends_at?: string;
+  district: string;
+};
+
+const BREAK_HIGHLIGHT_MARKERS = [
+  "spring break",
+  "spring recess",
+  "winter break",
+  "winter recess",
+  "holiday break",
+  "christmas break",
+  "thanksgiving break",
+  "mid-winter",
+  "midwinter",
+  "first day",
+  "last day",
+  "return to school",
+  "classes resume",
+  "class resume",
+  "school resumes",
+  "schools resume",
+  "students return",
+  "back to school",
+];
+
+function isBreakHighlightTitle(title: string): boolean {
+  const t = title.toLowerCase();
+  if (BREAK_HIGHLIGHT_MARKERS.some((m) => t.includes(m))) return true;
+  if (
+    /\b(classes|school|schools|students)\s+resume/.test(t) ||
+    /\bresume\s+(classes|school)\b/.test(t)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Family key so consecutive spring-recess rows collapse together. */
+export function schoolBreakFamily(title: string): string {
+  const t = title.toLowerCase();
+  if (/spring\s*(break|recess)|easter break/.test(t)) return "spring";
+  if (/winter\s*(break|recess)|christmas break|holiday break|mid-?winter/.test(t)) {
+    return "winter";
+  }
+  if (/thanksgiving/.test(t)) return "thanksgiving";
+  if (
+    /return to school|classes resume|class resume|school resumes|schools resume|students return|back to school|first day/.test(
+      t,
+    ) ||
+    /\b(classes|school|schools|students)\s+resume/.test(t)
+  ) {
+    return "return";
+  }
+  if (/last day/.test(t)) return "last";
+  return t.replace(/\s+/g, " ").trim();
+}
+
+function detroitDayDiff(fromIso: string, toIso: string): number {
+  const from = detroitDayKey(fromIso);
+  const to = detroitDayKey(toIso);
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = to.split("-").map(Number);
+  const a = Date.UTC(fy, fm - 1, fd);
+  const b = Date.UTC(ty, tm - 1, td);
+  return Math.round((b - a) / 86_400_000);
+}
+
+function weekdayDetroit(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Detroit",
+    weekday: "short",
+  }).format(new Date(iso));
+}
+
+/** Consecutive calendar days, or a Friday–Monday weekend gap in the same break. */
+function isCollapsibleBreakGap(prevIso: string, nextIso: string): boolean {
+  const diff = detroitDayDiff(prevIso, nextIso);
+  if (diff === 1) return true;
+  if (diff === 2 || diff === 3) {
+    return weekdayDetroit(prevIso) === "Fri" && weekdayDetroit(nextIso) === "Mon";
+  }
+  return false;
+}
+
+/**
+ * Collapse consecutive same-district break days into one range.
+ * Never invents dates — only joins rows already on the calendar.
+ */
+export function collapseSchoolBreakHighlights(
+  items: Array<{ title: string; starts_at: string; district: string }>,
+): SchoolBreakHighlight[] {
+  const byDistrict = new Map<
+    string,
+    Array<{ title: string; starts_at: string; district: string }>
+  >();
+  for (const item of items) {
+    const list = byDistrict.get(item.district) ?? [];
+    list.push(item);
+    byDistrict.set(item.district, list);
+  }
+
+  const out: SchoolBreakHighlight[] = [];
+  for (const rows of byDistrict.values()) {
+    const sorted = [...rows].sort(
+      (a, b) =>
+        new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+    );
+    const districtOut: SchoolBreakHighlight[] = [];
+    for (const item of sorted) {
+      const prev = districtOut[districtOut.length - 1];
+      const prevEnd = prev?.ends_at ?? prev?.starts_at;
+      if (
+        prev &&
+        schoolBreakFamily(prev.title) === schoolBreakFamily(item.title) &&
+        prevEnd &&
+        isCollapsibleBreakGap(prevEnd, item.starts_at)
+      ) {
+        prev.ends_at = item.starts_at;
+        continue;
+      }
+      districtOut.push({
+        title: item.title,
+        starts_at: item.starts_at,
+        district: item.district,
+      });
+    }
+    out.push(...districtOut);
+  }
+
+  return out.sort((a, b) => {
+    const byDate =
+      new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime();
+    if (byDate !== 0) return byDate;
+    return a.district.localeCompare(b.district);
+  });
+}
+
+/** Upcoming break-like important dates (title match only — never invent). */
 export function selectSchoolBreakHighlights(
   items: Array<{ title: string; starts_at: string; district: string }>,
   limit = 8,
-): Array<{ title: string; starts_at: string; district: string }> {
-  const markers = [
-    "spring break",
-    "spring recess",
-    "winter break",
-    "winter recess",
-    "holiday break",
-    "christmas break",
-    "thanksgiving break",
-    "mid-winter",
-    "midwinter",
-    "first day",
-    "last day",
-  ];
-  const out: Array<{ title: string; starts_at: string; district: string }> = [];
-  for (const item of items) {
-    const t = item.title.toLowerCase();
-    if (!markers.some((m) => t.includes(m))) continue;
-    out.push(item);
-    if (out.length >= limit) break;
-  }
-  return out;
+): SchoolBreakHighlight[] {
+  const matched = items.filter((item) => isBreakHighlightTitle(item.title));
+  const collapsed = collapseSchoolBreakHighlights(matched);
+  return collapsed.slice(0, limit);
+}
+
+/** Official parent-facing lists when today’s closings have not been checked. */
+export const TRAVERSE_CLOSING_OFFICIAL_LINKS = [
+  {
+    name: "TCAPS",
+    href: "https://www.tcaps.net/",
+  },
+  {
+    name: "9&10 News school closings",
+    href: "https://www.9and10news.com/weather/school-closings/",
+  },
+  {
+    name: "UpNorthLive closings",
+    href: "https://upnorthlive.com/weather/closings",
+  },
+] as const;
+
+export const ANN_ARBOR_CLOSING_OFFICIAL_LINKS = [
+  {
+    name: "AAPS calendars",
+    href: "https://www.a2schools.org/about-aaps/calendars",
+  },
+] as const;
+
+export function getSchoolClosingOfficialLinks(): ReadonlyArray<{
+  name: string;
+  href: string;
+}> {
+  return getSiteId() === "ann-arbor"
+    ? ANN_ARBOR_CLOSING_OFFICIAL_LINKS
+    : TRAVERSE_CLOSING_OFFICIAL_LINKS;
 }

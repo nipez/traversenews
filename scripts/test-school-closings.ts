@@ -3,6 +3,9 @@
  * Run: npx tsx scripts/test-school-closings.ts
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildSchoolsFaqItems } from "../src/components/SchoolsFaq";
 import { faqPageJsonLd, schoolsHubJsonLd } from "../src/lib/json-ld";
 import {
@@ -11,11 +14,14 @@ import {
 } from "../src/lib/page-meta";
 import { buildSchoolsSnapshot } from "../src/lib/public-snapshots";
 import {
+  collapseSchoolBreakHighlights,
   emptySchoolClosings,
+  getSchoolClosingOfficialLinks,
   normalizeSchoolClosingsInput,
   schoolClosingsForDisplay,
   selectSchoolBreakHighlights,
   TRAVERSE_CLOSING_DISTRICTS,
+  TRAVERSE_CLOSING_OFFICIAL_LINKS,
 } from "../src/lib/school-closings";
 import { createSeedData } from "../src/lib/data/seed";
 import { resetSeedCatalog } from "../src/lib/data/store";
@@ -120,7 +126,118 @@ setSite("traverse");
     },
   ]);
   assert.equal(breaks.length, 2);
-  assert.equal(breaks[0].title, "Spring Break");
+  assert.equal(breaks[0].title, "First Day of School");
+  assert.equal(breaks[1].title, "Spring Break");
+}
+
+{
+  // Chronological sort, even when calendar rows arrive out of order.
+  const unsorted = selectSchoolBreakHighlights([
+    {
+      title: "Last Day of School",
+      starts_at: "2027-06-11T12:00:00.000Z",
+      district: "TCAPS",
+    },
+    {
+      title: "Winter Break",
+      starts_at: "2026-12-23T12:00:00.000Z",
+      district: "TCAPS",
+    },
+    {
+      title: "Classes resume",
+      starts_at: "2027-01-04T12:00:00.000Z",
+      district: "TCAPS",
+    },
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-29T12:00:00.000Z",
+      district: "TCAPS",
+    },
+  ]);
+  assert.deepEqual(
+    unsorted.map((i) => i.title),
+    [
+      "Winter Break",
+      "Classes resume",
+      "Spring Recess; No School",
+      "Last Day of School",
+    ],
+  );
+}
+
+{
+  // Five consecutive spring-recess days collapse to one range.
+  const days = [29, 30, 31].map((d) => ({
+    title: "Spring Recess; No School",
+    starts_at: `2027-03-${d}T12:00:00.000Z`,
+    district: "TCAPS",
+  }));
+  days.push(
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-04-01T12:00:00.000Z",
+      district: "TCAPS",
+    },
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-04-02T12:00:00.000Z",
+      district: "TCAPS",
+    },
+  );
+  const collapsed = selectSchoolBreakHighlights(days, 10);
+  assert.equal(collapsed.length, 1, "spring recess collapses to one range");
+  assert.equal(collapsed[0].starts_at, "2027-03-29T12:00:00.000Z");
+  assert.equal(collapsed[0].ends_at, "2027-04-02T12:00:00.000Z");
+  assert.equal(collapsed[0].district, "TCAPS");
+
+  const separateDistricts = collapseSchoolBreakHighlights([
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-29T12:00:00.000Z",
+      district: "TCAPS",
+    },
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-30T12:00:00.000Z",
+      district: "GTACS",
+    },
+  ]);
+  assert.equal(separateDistricts.length, 2, "do not collapse across districts");
+
+  const interleaved = collapseSchoolBreakHighlights([
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-29T12:00:00.000Z",
+      district: "TCAPS",
+    },
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-30T12:00:00.000Z",
+      district: "GTACS",
+    },
+    {
+      title: "Spring Recess; No School",
+      starts_at: "2027-03-30T12:00:00.000Z",
+      district: "TCAPS",
+    },
+  ]);
+  const tcapsRange = interleaved.find((i) => i.district === "TCAPS");
+  assert.ok(tcapsRange, "TCAPS range after interleaved districts");
+  assert.equal(tcapsRange!.starts_at, "2027-03-29T12:00:00.000Z");
+  assert.equal(tcapsRange!.ends_at, "2027-03-30T12:00:00.000Z");
+}
+
+{
+  const links = getSchoolClosingOfficialLinks();
+  assert.ok(
+    links.some((l) => l.href === "https://www.9and10news.com/weather/school-closings/"),
+    "9&10 official closings list",
+  );
+  assert.ok(
+    links.some((l) => l.href === "https://upnorthlive.com/weather/closings"),
+    "UpNorthLive official closings list",
+  );
+  assert.equal(TRAVERSE_CLOSING_OFFICIAL_LINKS.length, 3);
 }
 
 {
@@ -202,6 +319,24 @@ setSite("traverse");
   const snap = buildSchoolsSnapshot(data, new Date("2026-12-14T15:00:00.000Z"));
   assert.ok(snap.closings);
   assert.equal(snap.closings?.entries[0]?.district, "TCAPS");
+}
+
+{
+  const here = dirname(fileURLToPath(import.meta.url));
+  const schoolsPage = readFileSync(join(here, "../src/app/schools/page.tsx"), "utf8");
+  const faq = readFileSync(join(here, "../src/components/SchoolsFaq.tsx"), "utf8");
+  const panel = readFileSync(
+    join(here, "../src/components/SchoolClosingsPanel.tsx"),
+    "utf8",
+  );
+  assert.equal(schoolsPage.includes("when the desk has them"), false);
+  assert.equal(schoolsPage.includes("Important dates"), false);
+  assert.match(schoolsPage, /important dates/);
+  assert.equal(faq.includes("Important dates"), false);
+  assert.equal(faq.includes("desk-reported"), false);
+  assert.match(panel, /last checked/);
+  assert.match(panel, /9&10|OfficialClosingLinks|getSchoolClosingOfficialLinks/);
+  assert.equal(panel.includes("not checked yet today"), false);
 }
 
 console.log("test-school-closings: ok");

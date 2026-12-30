@@ -17,6 +17,8 @@ import {
   getActiveNewsOutletProfiles,
   getSourcesLinkGroups,
   localNewsProfiles,
+  outletFrequencyBadge,
+  outletPaywallBadge,
   PAYWALL_LAST_CHECKED,
   statewideNewsProfiles,
   type NewsOutletProfile,
@@ -32,7 +34,18 @@ export function generateMetadata() {
   });
 }
 
+const JUMP_LINKS = [
+  { href: "#sources-local", label: "Local News" },
+  { href: "#sources-statewide", label: "Statewide" },
+  { href: "#sources-civic", label: "Civic" },
+  { href: "#sources-safety", label: "Public Safety" },
+  { href: "#sources-schools", label: "Schools" },
+  { href: "#sources-events", label: "Events" },
+] as const;
+
 function OutletProfile({ outlet }: { outlet: NewsOutletProfile }) {
+  const paywall = outletPaywallBadge(outlet.paywall);
+  const frequency = outletFrequencyBadge(outlet.frequency);
   return (
     <article className="sources-profile">
       <h3 className="sources-profile-name">
@@ -45,34 +58,18 @@ function OutletProfile({ outlet }: { outlet: NewsOutletProfile }) {
           <span aria-hidden> ↗</span>
         </a>
       </h3>
-      <dl className="sources-profile-meta">
-        <div>
-          <dt>Type</dt>
-          <dd>{outlet.type}</dd>
-        </div>
-        <div>
-          <dt>Coverage</dt>
-          <dd>{outlet.coverage}</dd>
-        </div>
-        <div>
-          <dt>Primary beat</dt>
-          <dd>{outlet.primaryBeat}</dd>
-        </div>
-        <div>
-          <dt>Publishing</dt>
-          <dd>{outlet.frequency}</dd>
-        </div>
-        <div>
-          <dt>Paywall</dt>
-          <dd>
-            {outlet.paywallLabel}
-            <span className="sources-paywall-checked">
-              {" "}
-              · Last checked: {PAYWALL_LAST_CHECKED}
-            </span>
-          </dd>
-        </div>
-      </dl>
+      <p className="sources-profile-coverage">{outlet.coverage}</p>
+      <ul className="sources-pills">
+        <li className="sources-pill">{outlet.type}</li>
+        <li
+          className={`sources-pill ${
+            paywall === "Free" ? "sources-pill-free" : "sources-pill-paywalled"
+          }`}
+        >
+          {paywall}
+        </li>
+        <li className="sources-pill">{frequency}</li>
+      </ul>
       <p className="sources-profile-use">{outlet.howWeUse}</p>
     </article>
   );
@@ -115,13 +112,16 @@ export default function SourcesPage() {
       />
       <div className="about-layout sources-layout">
         <div className="about-essay sources-main">
-          <MorningScanSignup
-            variant="sources-banner"
-            pitch="sources"
-            headline="Get all of these in one email every morning"
-          />
+          <nav className="sources-jump" aria-label="Jump to directory sections">
+            {JUMP_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className="sources-jump-link">
+                {link.label}
+              </a>
+            ))}
+          </nav>
 
           <section
+            id="sources-local"
             className="sources-section"
             aria-labelledby="sources-local-hed"
           >
@@ -129,7 +129,8 @@ export default function SourcesPage() {
               Local &amp; regional news outlets
             </h2>
             <p className="sources-section-dek">
-              Active desks from our catalog. Neutral directory — no rankings.
+              Local and regional newsrooms we read. A directory for readers —
+              no rankings. Paywall notes last checked {PAYWALL_LAST_CHECKED}.
             </p>
             <div className="sources-profiles">
               {local.map((outlet) => (
@@ -140,6 +141,7 @@ export default function SourcesPage() {
 
           {statewide.length > 0 ? (
             <section
+              id="sources-statewide"
               className="sources-section"
               aria-labelledby="sources-state-hed"
             >
@@ -147,7 +149,7 @@ export default function SourcesPage() {
                 Statewide Michigan news
               </h2>
               <p className="sources-section-dek">
-                Statewide outlets we use when a Michigan story matters up
+                Statewide outlets we read when a Michigan story matters up
                 north.
               </p>
               <div className="sources-profiles">
@@ -163,7 +165,11 @@ export default function SourcesPage() {
 
           <div className="sources-groups">
             {groups.map((group) => (
-              <section key={group.id} className="sources-group">
+              <section
+                key={group.id}
+                id={`sources-${group.id}`}
+                className="sources-group"
+              >
                 <h2 className="sources-group-hed">{group.title}</h2>
                 {group.id === "schools" ? (
                   <p className="sources-group-dek">
