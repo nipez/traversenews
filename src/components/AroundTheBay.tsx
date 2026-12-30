@@ -28,6 +28,7 @@ export function AroundTheBay({ items }: { items: BayItem[] }) {
             const paywalled = isRecordEagleCluster(
               item as ClusteredStory,
             );
+            const dayLabel = formatBayDay(item.published_at);
             return (
               <li key={item.id} className="bay-item">
                 <a
@@ -47,9 +48,9 @@ export function AroundTheBay({ items }: { items: BayItem[] }) {
                     {paywalled ? (
                       <span className="paywall-pill">Paywall</span>
                     ) : null}
-                    <span className="bay-rel">
-                      {formatBayDay(item.published_at)}
-                    </span>
+                    {dayLabel ? (
+                      <span className="bay-rel">{dayLabel}</span>
+                    ) : null}
                   </div>
                 </a>
               </li>

@@ -329,10 +329,13 @@ export function formatRelative(iso: string, now = new Date()): string {
 
 /** Around the bay day label — always weekday short (Fri), never “15h ago”. */
 export function formatBayDay(iso: string): string {
+  if (!iso?.trim()) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", {
     timeZone: DETROIT,
     weekday: "short",
-  }).format(new Date(iso));
+  }).format(d);
 }
 
 /**

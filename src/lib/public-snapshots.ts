@@ -342,18 +342,54 @@ function toAround(c: ClusteredStory): PublicAroundCard {
   };
 }
 
+/** Normalize story URLs for cluster ↔ letter/edition card matching. */
+function normalizeHomeCardUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  try {
+    const u = new URL(url.trim());
+    u.hash = "";
+    const path = u.pathname.replace(/\/+$/, "") || "/";
+    return `${u.protocol}//${u.hostname.toLowerCase()}${path}${u.search}`.toLowerCase();
+  } catch {
+    return url.trim().replace(/\/+$/, "").toLowerCase();
+  }
+}
+
+function findClusterByUrl(
+  clusters: ClusteredStory[],
+  url: string,
+): ClusteredStory | undefined {
+  const want = normalizeHomeCardUrl(url);
+  if (!want) return undefined;
+  return (
+    clusters.find((c) => c.url === url) ??
+    clusters.find((c) => normalizeHomeCardUrl(c.url) === want)
+  );
+}
+
+function validPublishedAt(iso: string | null | undefined): string | null {
+  if (!iso?.trim()) return null;
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
 /** Desk-locked edition bay card → public homepage card (enrich from clusters). */
 function toAroundFromEditionCard(
   card: EditionStoryCard,
   clusters: ClusteredStory[],
+  fallbackPublishedAt: string,
 ): PublicAroundCard {
-  const byUrl = clusters.find((c) => c.url === card.url);
+  const byUrl = findClusterByUrl(clusters, card.url);
+  const published_at =
+    validPublishedAt(card.published_at) ||
+    validPublishedAt(byUrl?.published_at) ||
+    fallbackPublishedAt;
   if (byUrl) {
     return {
       ...toAround(byUrl),
       title: card.title,
       dek: card.dek,
-      published_at: card.published_at || byUrl.published_at,
+      published_at,
     };
   }
   return {
@@ -361,7 +397,7 @@ function toAroundFromEditionCard(
     title: card.title,
     dek: card.dek,
     url: card.url,
-    published_at: card.published_at,
+    published_at,
     sources: card.sources.map((name) => ({ id: "", name })),
     is_original: false,
     byline: null,
@@ -375,13 +411,16 @@ function toAroundFromEditionCard(
 function toAroundFromEmailCard(
   card: Pick<EmailStoryCard, "title" | "dek" | "url" | "sources">,
   clusters: ClusteredStory[],
+  fallbackPublishedAt: string,
 ): PublicAroundCard {
-  const byUrl = clusters.find((c) => c.url === card.url);
+  const byUrl = findClusterByUrl(clusters, card.url);
   if (byUrl) {
     return {
       ...toAround(byUrl),
       title: card.title,
       dek: card.dek,
+      published_at:
+        validPublishedAt(byUrl.published_at) || fallbackPublishedAt,
     };
   }
   return {
@@ -389,7 +428,8 @@ function toAroundFromEmailCard(
     title: card.title,
     dek: card.dek,
     url: card.url,
-    published_at: "",
+    // EmailStoryCard has no published_at — never write "" (formatBayDay throws).
+    published_at: fallbackPublishedAt,
     sources: card.sources.map((name) => ({ id: "", name })),
     is_original: false,
     byline: null,
@@ -438,9 +478,10 @@ export function buildHomeSnapshot(data: AppData, at = new Date()): PublicHomeSna
     todayEdition?.around_locked && Array.isArray(todayEdition.around),
   );
   const lead = originals[0] ?? null;
+  const capturedAt = at.toISOString();
   const around: PublicAroundCard[] = aroundLocked
     ? todayEdition!.around.map((card) =>
-        toAroundFromEditionCard(card, clusters),
+        toAroundFromEditionCard(card, clusters, capturedAt),
       )
     : (() => {
         const { seeded, backfill } = selectHomeAroundTheBay(
@@ -454,7 +495,9 @@ export function buildHomeSnapshot(data: AppData, at = new Date()): PublicHomeSna
           },
         );
         return [
-          ...seeded.map((card) => toAroundFromEmailCard(card, clusters)),
+          ...seeded.map((card) =>
+            toAroundFromEmailCard(card, clusters, capturedAt),
+          ),
           ...backfill.map(toAround),
         ];
       })();
@@ -476,13 +519,32 @@ export function buildHomeSnapshot(data: AppData, at = new Date()): PublicHomeSna
 
   return {
     v: 1,
-    captured_at: at.toISOString(),
+    captured_at: capturedAt,
     lead: lead ? toLead(lead) : null,
     around,
     weekendEvents,
     civic,
     alerts,
   };
+}
+
+/**
+ * Heal warm/cold public:home:v1 rows that seeded letter cards with empty
+ * published_at (PR #147 regression). formatBayDay("") throws RangeError and
+ * 500s the homepage — fill from captured_at so a code deploy alone restores /.
+ */
+export function healHomeAroundPublishedAt(
+  snap: PublicHomeSnapshot,
+): PublicHomeSnapshot {
+  const fallback =
+    validPublishedAt(snap.captured_at) || new Date().toISOString();
+  let changed = false;
+  const around = snap.around.map((card) => {
+    if (validPublishedAt(card.published_at)) return card;
+    changed = true;
+    return { ...card, published_at: fallback };
+  });
+  return changed ? { ...snap, around } : snap;
 }
 
 export function buildSchoolsSnapshot(
@@ -926,10 +988,16 @@ export async function readPublicSnapshot<T>(
 export async function getHomeSnapshot(): Promise<PublicHomeSnapshot> {
   const snap = await readPublicSnapshot(PUBLIC_KEYS.home, (a) => a.home);
   const alerts = filterFreshAlertCards(snap.alerts, { limit: 3 });
-  if (alerts.length === snap.alerts.length) return snap;
-  // Heal warm KV so a code deploy alone drops stale strip rows (filter used
-  // to run only at snapshot write / pull-import rebuild).
-  const healed: PublicHomeSnapshot = { ...snap, alerts };
+  const dated = healHomeAroundPublishedAt(snap);
+  const alertsChanged = alerts.length !== snap.alerts.length;
+  const datesChanged = dated.around !== snap.around;
+  if (!alertsChanged && !datesChanged) return snap;
+  // Heal warm KV so a code deploy alone restores / after empty published_at
+  // letter seeds (and drops stale alert strip rows).
+  const healed: PublicHomeSnapshot = {
+    ...dated,
+    alerts,
+  };
   memSnapshots().set(PUBLIC_KEYS.home, healed);
   const kv = await getTraverseDataKv();
   if (kv) {
