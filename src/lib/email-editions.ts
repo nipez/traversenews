@@ -788,7 +788,7 @@ export function selectFreshAroundTheBay(
     preferHardNews?: boolean;
     /** Soft ceiling for returned cards (homepage uses 8–10). */
     limit?: number;
-    /** Homepage backfill: keep crime/fire out of auto bay. */
+    /** Homepage backfill: keep crime/fire/alert wire out of auto bay. */
     excludeCrimeFire?: boolean;
     /**
      * Extra identities (URL / title) already seeded onto the homepage

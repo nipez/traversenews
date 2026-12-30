@@ -35,27 +35,52 @@ export function LeadStory({
 
   const href = lead.slug ? `/story/${lead.slug}` : lead.url;
   const caption = leadCaption(lead);
+  const hasPhoto = Boolean(lead.image_url?.trim());
 
   return (
-    <article className="lead-original anim-rise">
-      <h1 className="lead-hed">
-        {linkable ? <Link href={href}>{lead.title}</Link> : lead.title}
-      </h1>
-      {lead.dek ? <p className="lead-dek">{lead.dek}</p> : null}
-      <p className="lead-byline">{formatShortDate(lead.published_at)}</p>
-      {lead.image_url ? (
-        <figure className="mt-5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lead.image_url}
-            alt=""
-            className="w-full border border-ink object-cover"
-          />
-          {caption ? (
-            <figcaption className="mt-2 text-sm text-muted">{caption}</figcaption>
-          ) : null}
-        </figure>
-      ) : null}
+    <article
+      className={`lead-original anim-rise${hasPhoto ? " lead-has-photo" : " lead-no-photo"}`}
+    >
+      <div className="lead-frame">
+        <div className="lead-kicker-row">
+          <span className="lead-sq" aria-hidden />
+          <p className="lead-kicker">
+            {linkable ? (
+              <Link href={href} className="lead-kicker-link">
+                Original report
+              </Link>
+            ) : (
+              "Original report"
+            )}
+          </p>
+          <p className="lead-dateline">{formatShortDate(lead.published_at)}</p>
+        </div>
+
+        <h1 className="lead-hed">
+          {linkable ? <Link href={href}>{lead.title}</Link> : lead.title}
+        </h1>
+        {lead.dek ? <p className="lead-dek">{lead.dek}</p> : null}
+
+        {hasPhoto ? (
+          <figure className="lead-figure">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lead.image_url!}
+              alt=""
+              className="lead-figure-img"
+            />
+            {caption ? (
+              <figcaption className="lead-figure-cap">{caption}</figcaption>
+            ) : null}
+          </figure>
+        ) : (
+          <div className="lead-fallback" aria-hidden>
+            <div className="lead-fallback-rule" />
+            <p className="lead-fallback-mark">traverse.news</p>
+            <div className="lead-fallback-rule" />
+          </div>
+        )}
+      </div>
     </article>
   );
 }

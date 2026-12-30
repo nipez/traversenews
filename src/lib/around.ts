@@ -414,9 +414,11 @@ export function isLifestyleJunk(input: {
 }
 
 /**
- * Crime blotter / house-fire / fatal-crash wire that belongs in Alerts (or
- * nowhere on the bay), not Around the bay backfill. Desk-curated letter
- * cards can still keep a specific pick; auto homepage fill should not.
+ * Crime blotter / fire / crash / alert wire that belongs in Alerts (or
+ * nowhere on the bay), not Around the bay backfill. Covers boil-water
+ * advisories, weather/outage/traffic alerts, and fatal or critical-injury
+ * crashes. Desk-curated letter cards can still keep a specific pick; auto
+ * homepage fill should not.
  */
 export function looksLikeCrimeOrFire(input: {
   title: string;
@@ -436,6 +438,33 @@ export function looksLikeCrimeOrFire(input: {
       blob,
     ) ||
     /\b(shooting|stabbing|homicide|murder|armed robbery)\b/.test(blob)
+  ) {
+    return true;
+  }
+  // Critical-injury / pedestrian crash blotter (e.g. Ludington U.S. 10).
+  if (
+    /\bcritically\s+injur/.test(blob) ||
+    /\b(struck|hit)\s+by\s+(a\s+)?(car|vehicle|truck|driver)\b/.test(blob) ||
+    /\bpedestrian\s+(struck|killed|injur)/.test(blob) ||
+    /\binjur\w*\s+after\s+being\s+struck\b/.test(blob)
+  ) {
+    return true;
+  }
+  // Boil-water / utility / weather / traffic alert wire.
+  if (
+    /\bboil[- ]water\b/.test(blob) ||
+    /\bwater\s+advisory\b/.test(blob) ||
+    /\b(do\s+not\s+drink|water\s+main\s+(break|breakage|repair))\b/.test(
+      blob,
+    ) ||
+    /\b(power\s+outage|without\s+power|electricity\s+out)\b/.test(blob) ||
+    /\b(road\s+closed|roads?\s+closed|lane\s+closure|traffic\s+alert)\b/.test(
+      blob,
+    ) ||
+    /\b(winter\s+weather\s+advisory|blizzard\s+warning|wind\s+advisory|flood\s+warning)\b/.test(
+      blob,
+    ) ||
+    /\b(tornado\s+warning|severe\s+thunderstorm\s+warning)\b/.test(blob)
   ) {
     return true;
   }
@@ -595,8 +624,8 @@ export type AroundSelectOptions = {
    */
   preferHardNews?: boolean;
   /**
-   * Homepage bay backfill: drop crime blotter / house-fire / fatal-crash
-   * wire so Alerts owns that lane.
+   * Homepage bay backfill: drop crime blotter / fire / crash / boil-water /
+   * outage / traffic alert wire so Alerts owns that lane.
    */
   excludeCrimeFire?: boolean;
   /** Clock for the 14-day max-age window. Defaults to now. */
