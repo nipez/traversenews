@@ -36,6 +36,15 @@ const JUNK_TITLE_MARKERS = [
   "supervisor's weekly note",
   "supervisors weekly note",
   "weekly note:",
+  // Syndicated / food lifestyle columns (Record-Eagle and peers).
+  "lovina's amish kitchen",
+  "lovinas amish kitchen",
+  "5loaves2fish",
+  "5 loaves 2 fish",
+  "the global chef",
+  "sponsored content",
+  "paid content",
+  "advertorial",
 ];
 
 const JUNK_PATH_MARKERS = [
@@ -44,6 +53,8 @@ const JUNK_PATH_MARKERS = [
   "/northern_living/",
   "/opinion/columnists/",
   "/entertainment/horoscope",
+  "/news/food/",
+  "/food/",
 ];
 
 /** Court, housing, bans, aid deadlines — prefer over lifestyle features. */
@@ -385,6 +396,7 @@ export function isLifestyleJunk(input: {
 }): boolean {
   const blob = `${input.title} ${input.dek ?? ""}`.toLowerCase();
   if (JUNK_TITLE_MARKERS.some((m) => blob.includes(m))) return true;
+  if (/\b(sponsored|paid content|advertorial)\b/i.test(blob)) return true;
   if (/\bcalendar\s*:/i.test(input.title)) return true;
   if (/\bnews from\s+\d+\s+years?\s+ago\b/i.test(input.title)) return true;
   if (/^\s*brief(s)?\b/i.test(input.title.trim())) return true;
@@ -397,6 +409,49 @@ export function isLifestyleJunk(input: {
     if (path.includes("/news/feature/")) return true;
   } catch {
     // ignore bad urls — homepage check handles empties
+  }
+  return false;
+}
+
+/**
+ * Crime blotter / house-fire / fatal-crash wire that belongs in Alerts (or
+ * nowhere on the bay), not Around the bay backfill. Desk-curated letter
+ * cards can still keep a specific pick; auto homepage fill should not.
+ */
+export function looksLikeCrimeOrFire(input: {
+  title: string;
+  dek?: string;
+  url?: string;
+}): boolean {
+  const blob = `${input.title} ${input.dek ?? ""}`.toLowerCase();
+  if (
+    /\b(house|home|apartment|structure|building|fatal)\s+fire\b/.test(blob) ||
+    /\bfire\s+(kills|killed|destroys|engulfs)\b/.test(blob) ||
+    /\b(arson|burned to death)\b/.test(blob)
+  ) {
+    return true;
+  }
+  if (
+    /\b(fatal\s+crash|fatal\s+collision|killed in (a )?(crash|collision|wreck))\b/.test(
+      blob,
+    ) ||
+    /\b(shooting|stabbing|homicide|murder|armed robbery)\b/.test(blob)
+  ) {
+    return true;
+  }
+  try {
+    if (input.url) {
+      const path = new URL(input.url).pathname.toLowerCase();
+      if (
+        path.includes("/crime/") ||
+        path.includes("/public-safety/") ||
+        path.includes("/public_safety/")
+      ) {
+        return true;
+      }
+    }
+  } catch {
+    // ignore
   }
   return false;
 }
@@ -539,6 +594,11 @@ export type AroundSelectOptions = {
    * unused IPR / RE stories are not buried under lifestyle round-robin.
    */
   preferHardNews?: boolean;
+  /**
+   * Homepage bay backfill: drop crime blotter / house-fire / fatal-crash
+   * wire so Alerts owns that lane.
+   */
+  excludeCrimeFire?: boolean;
   /** Clock for the 14-day max-age window. Defaults to now. */
   now?: Date;
 };
@@ -667,6 +727,7 @@ export function selectAroundTheBay(
   const maxEyesOnly = options.maxEyesOnly ?? 2;
   const maxOfficial = options.maxOfficial ?? 2;
   const preferHardNews = options.preferHardNews ?? false;
+  const excludeCrimeFire = options.excludeCrimeFire ?? false;
   const now = options.now ?? new Date();
 
   const eligible = clusters
@@ -674,6 +735,7 @@ export function selectAroundTheBay(
     .filter((c) => !c.sources.some((s) => isAlertSourceId(s.id)))
     .filter((c) => !isOutletHomepageUrl(c.url))
     .filter((c) => !isLifestyleJunk(c))
+    .filter((c) => !excludeCrimeFire || !looksLikeCrimeOrFire(c))
     .filter((c) => !looksLikeCivicListing(c))
     .filter((c) => getSiteId() !== "ann-arbor" || !looksLikeUmVarsity(c))
     .filter((c) => withinBayMaxAge(c, now))

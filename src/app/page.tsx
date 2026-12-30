@@ -32,7 +32,6 @@ export default async function HomePage() {
       heroAlt={heroAlt}
       heroDek={heroDek}
     >
-      <MorningScanSignup variant="banner" pitch="home" />
       <div className="home-grid">
         <div className="home-main">
           {lead ? <LeadStory lead={lead} /> : null}
